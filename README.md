@@ -4,6 +4,22 @@
 
 Flightview keeps the cockpit, HUD-only view and third-person chase camera on one instrument layout. It uses Nuclear Option’s HUD font, colors, weapon sights, aircraft status and equipment icons in flight. Nuclear Option draws the markers on vehicles and targets. The plugin needs no separate artwork download. Built against Nuclear Option 0.35.4 and BepInEx 5.4.23.6 x64.
 
+## Screenshots
+
+In-game screenshots from Flightview 0.4.3 with optional TracerCam. The current release adds the shared controls menu. [Jump to installation](#install-or-update).
+
+**Cockpit layout**
+
+Check the radar scale, fuel, throttle and remaining stores while keeping the horizon in view.
+
+[![Cockpit flight instruments with a distance scale above the radar and a loadout diagram on the right](screenshots/cockpit-hud.png)](screenshots/cockpit-hud.png)
+
+**Layout editor**
+
+Drag an instrument onto the grid, nudge it a pixel at a time or resize it around its center.
+
+[![Flightview grid editor with the TracerCam window selected and position and size controls visible](screenshots/layout-grid.jpg)](screenshots/layout-grid.jpg)
+
 ## Install or update
 
 1. Quit Nuclear Option and close the mod manager. In Steam open **Nuclear Option → Manage → Browse local files**.
