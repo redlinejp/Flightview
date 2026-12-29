@@ -18,7 +18,7 @@ namespace Flightview
 {
     public enum KillFeedLocation { UpperRight, Native, Hidden }
 
-    [BepInPlugin(Id, "Flightview", "0.4.5")]
+    [BepInPlugin(Id, "Flightview", "0.4.6")]
     public sealed partial class FlightviewPlugin : BaseUnityPlugin
     {
         public const string Id = "local.flightview";
@@ -99,7 +99,8 @@ namespace Flightview
             clearCockpit = Config.Bind("View", "HUD only cockpit", false, "Show a forward view with Flightview instruments and hide the cockpit model.");
             clearCockpit.SettingChanged += delegate { hudOnly = clearCockpit.Value; };
             ScopeOptions = new ScopeSettings(Config);
-            Shortcuts = new FlightShortcuts(Config){Reserved=TracerShortcut};
+            Shortcuts = new FlightShortcuts(Config){Hint=InputHint,
+                Reserved=(key,button)=>ControlPeers.Find(Config,key,button)};
             data.Load();
             try {
                 if(System.IO.File.Exists(LayoutPath) && !data.Layout.Read(System.IO.File.ReadAllText(LayoutPath)))
@@ -113,20 +114,7 @@ namespace Flightview
             rearPosition = Enum.Parse(chasePosition.FieldType, "Back");
             harmony = new Harmony(Id);
             harmony.PatchAll(typeof(FlightviewPlugin).Assembly);
-            Logger.LogInfo("Flightview 0.4.5 ready. Native HUD integration enabled.");
-        }
-
-        // TracerCam also checks Flightview before accepting a shortcut. Read
-        // its live configuration only on capture and save, in either load order.
-        private static bool TracerShortcut(KeyboardShortcut key)
-        {
-            PluginInfo info;
-            if(!Chainloader.PluginInfos.TryGetValue("redlinejp.tracercam",out info) || !info.Instance)return false;
-            foreach(var entry in info.Instance.Config){
-                var other=entry.Value as ConfigEntry<KeyboardShortcut>;
-                if(other!=null && ShortcutEditor.SameChord(key,other.Value))return true;
-            }
-            return false;
+            Logger.LogInfo("Flightview 0.4.6 ready. Native HUD integration enabled.");
         }
 
         private void Start()
@@ -192,7 +180,7 @@ namespace Flightview
             bool active=focused && !FlightviewOptions.Active && !BootHandler.IsBooting &&
                 GameManager.flightControlsEnabled && !DynamicMap.mapMaximized && Time.timeScale>0 &&
                 !(CameraControlUI.i && CameraControlUI.i.isOpen);
-            Shortcuts.Sample(active,Time.frameCount);
+            SampleControls(active);
             if (FlightviewOptions.Active) { mapButtonOwner=null; return; }
             Aircraft local;
             if (!GameManager.GetLocalAircraft(out local) || !local || local.disabled) local = null;
@@ -213,10 +201,10 @@ namespace Flightview
             if (hud.Visible)
             {
                 if (hud.Cockpit && Shortcuts.Pressed(Command.Cockpit)) SetHudOnly(!hudOnly);
-                if (aircraft && owner && Targeting.Enabled && !Targeting.NativeMapActive && Shortcuts.Pressed(Command.Select) &&
+                if (aircraft && owner && Targeting.Enabled && !Targeting.NativeMapActive && (targetPress & 1)!=0 &&
                     (input==null || (!input.GetButton("Select") && !input.GetButtonUp("Select")))) SelectTap();
                 if (Targeting.Enabled && ((input!=null && input.GetButtonTimedPressDown("Next Weapon",PlayerSettings.pressDelay)) ||
-                    (Shortcuts.Pressed(Command.Multi) && (input==null || !input.GetButton("Next Weapon")))))
+                    ((targetPress & 2)!=0 && (input==null || !input.GetButton("Next Weapon")))))
                     Targeting.ToggleMulti();
                 if (Shortcuts.Pressed(Command.Radar) && (input==null || !input.GetButton("Next Countermeasure")))
                     hud.CycleRadar();
@@ -773,7 +761,7 @@ namespace Flightview
             Instance = null;
         }
 
-        private void OnApplicationFocus(bool active){focused=active;if(!active && Shortcuts!=null)Shortcuts.Sample(false,Time.frameCount);if(Trace!=null)Trace.Focus(active);}
+        private void OnApplicationFocus(bool active){focused=active;if(!active && Shortcuts!=null)SampleControls(false);if(Trace!=null)Trace.Focus(active);}
         private void OnDisable(){if(Trace!=null)Trace.Stop();}
         private void LateUpdate()
         {

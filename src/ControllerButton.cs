@@ -33,9 +33,18 @@ namespace Flightview
             return value.Length<=length?value:value.Substring(0,length-1)+"…";
         }
 
-        internal string Caption
+        internal string ButtonName
         {
-            get{return Short(Device,17)+"   /   "+Short(Label,16);}
+            get{return string.IsNullOrEmpty(Label)?"Button "+Element:Short(Label,24);}
+        }
+        internal string DeviceName
+        {
+            get{return string.IsNullOrEmpty(Device)?"Controller":Short(Device,26);}
+        }
+
+        internal static bool Same(ControllerButton left,ControllerButton right)
+        {
+            return left==right || left!=null && right!=null && left.Save()==right.Save();
         }
 
         internal bool Conflicts(ControllerButton other)
@@ -62,10 +71,21 @@ namespace Flightview
             return found!=null && found.GetButtonIndexById(Element)>=0 ? found:null;
         }
 
+        // Resolve identity across all connected devices first. A second,
+        // unassigned stick of the same model must still make an anonymous
+        // binding ambiguous. Only the pilot's own devices may fire an action.
+        internal Joystick Assigned(IList<Joystick> pilot)
+        {
+            if(pilot==null || !ReInput.isReady)return null;
+            var device=Match(ReInput.controllers.Joysticks);
+            return device!=null && pilot.Contains(device)?device:null;
+        }
+
         internal static ControllerButton Capture(IList<Joystick> sticks,out string issue)
         {
             issue=null;
             if(sticks==null)return null;
+            ControllerButton captured=null;
             for(int i=0;i<sticks.Count;++i)
             {
                 var stick=sticks[i];
@@ -82,10 +102,14 @@ namespace Flightview
                         issue="These devices have no distinct ID. Connect just the one you want to use.";
                         return null;
                     }
-                    return binding;
+                    if(captured!=null){
+                        issue="More than one button was pressed. Select the slot again and press one button.";
+                        return null;
+                    }
+                    captured=binding;
                 }
             }
-            return null;
+            return captured;
         }
 
         private static string Pack(string value){return Convert.ToBase64String(Encoding.UTF8.GetBytes(value));}

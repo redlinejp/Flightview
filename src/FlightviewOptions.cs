@@ -16,9 +16,10 @@ namespace Flightview
         // not rely on the simulation clock to establish menu ownership.
         private static SettingsMenu current;
         internal static bool Active {get{return current && current.isActiveAndEnabled;}}
+        [HarmonyPriority(Priority.First)]
         private static void Postfix(SettingsMenu __instance)
         {
-            if(!__instance || !FlightviewPlugin.Instance)return;
+            if(!__instance || !FlightviewPlugin.Instance || !FlightviewPlugin.Instance.isActiveAndEnabled)return;
             current=__instance;
             SettingsMenuButton reference=null;
             foreach(var button in __instance.GetComponentsInChildren<SettingsMenuButton>(true)){
@@ -273,7 +274,7 @@ namespace Flightview
             }
             else Label(sheet,"Drag to move. Scroll to resize.",710,906,410,50,22,TextAlignmentOptions.Right).color=Subtle;
             Action("Radar and maps",1133,906,225,50,ShowRadar,true);
-            Action("Controls",1371,906,201,50,ShowControls,true);
+            controlsButton=Action("Controls",1371,906,201,50,ShowControls,true);
             Refresh();Fit();
         }
         private void Save()
@@ -285,7 +286,7 @@ namespace Flightview
         private void Fit(){
             if(!sheet||!surface)return;
             float s=Mathf.Min(surface.rect.width/1600,surface.rect.height/PageHeight);
-            if(s>0){sheet.localScale=new Vector3(s,s,1);if(controlSheet)controlSheet.localScale=sheet.localScale;if(radarSheet)radarSheet.localScale=sheet.localScale;if(targetSheet)targetSheet.localScale=sheet.localScale;}
+            if(s>0){sheet.localScale=new Vector3(s,s,1);if(radarSheet)radarSheet.localScale=sheet.localScale;if(targetSheet)targetSheet.localScale=sheet.localScale;}
         }
         private void OnRectTransformDimensionsChange(){Fit();}
         private static string Number(float v){return v.ToString("0.##",CultureInfo.InvariantCulture);}

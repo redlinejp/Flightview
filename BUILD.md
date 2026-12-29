@@ -1,4 +1,4 @@
-# Building Flightview 0.4.5
+# Building Flightview 0.4.6
 
 Use a Windows x64 installation of Nuclear Option 0.35.4 with BepInEx 5.4.23.6 for Mono. The build uses Windows PowerShell 5.1 or PowerShell 7 and the 64-bit .NET Framework C# compiler. No other mod is required.
 
@@ -20,3 +20,5 @@ With the game closed, follow the [installation instructions](README.md) using th
 ## Source guide
 
 [FlightviewPlugin](src/FlightviewPlugin.cs) is the entry point. [HudLayout](src/HudLayout.cs), [ScopeRange](src/ScopeRange.cs) and [ChaseMotion](src/ChaseMotion.cs) cover instruments, zoom and camera motion. [AceTargetingLink](src/AceTargetingLink.cs) and [TracerFeed](src/TracerFeed.cs) handle optional integrations. The [practice flight script](tools/Start-TestFlight.ps1) is an optional helper to put beside the installed plugin.
+
+[ControlCatalog](src/ControlCatalog.cs) lists this mod's commands and defaults. [ControlSheet](src/ControlSheet.cs) draws the editor, [ShortcutEditor](src/ShortcutEditor.cs) checks pending changes and [FlightShortcuts](src/FlightShortcuts.cs) reads the saved buttons. Each plugin includes these files so it can run alone. Optional menu links pass UI callbacks at runtime.

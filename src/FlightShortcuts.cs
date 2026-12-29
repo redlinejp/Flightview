@@ -8,43 +8,33 @@ using UnityEngine;
 
 namespace Flightview
 {
-    internal enum Command
-    {
-        View, Cockpit, Orbit, Radar, Select, Follow, Track, Look, Multi, Count
-    }
-
     internal struct Shortcut
     {
         internal KeyboardShortcut Keyboard;
-        internal ControllerButton Button;
+        internal ControllerButton Button, Alternate;
+        internal ControllerButton Device(int slot){return slot==1?Button:Alternate;}
+        internal void SetDevice(int slot,ControllerButton value)
+        {
+            if(slot==1)Button=value;
+            else Alternate=value;
+        }
         internal bool Same(Shortcut other)
         {
             return Keyboard.Equals(other.Keyboard) &&
-                (Button==other.Button || Button!=null && other.Button!=null && Button.Save()==other.Button.Save());
+                ControllerButton.Same(Button,other.Button) && ControllerButton.Same(Alternate,other.Alternate);
         }
     }
 
-    internal sealed class FlightShortcuts
+    internal sealed partial class FlightShortcuts
     {
-        internal const int Count=(int)Command.Count;
-        internal static readonly string[] Titles={
-            "Cycle view","Show / hide cockpit","Enter / leave orbit","Cycle radar and maps","Select next target",
-            "Follow temporarily","Toggle target view","Look at target","Toggle multi-lock"
-        };
-        internal static readonly string[] Also={
-            "Tap Switch View","First person only","Hold Switch View","Hold Switch Countermeasure","Tap Select",
-            "Hold Select","Center in chase","Hold in chase","Hold Next Weapon"
-        };
-        // Retain the original setting names and keyboard chords on upgrade.
-        private static readonly string[] Names={
-            "Switch chase","Toggle cockpit model","Toggle orbit","Cycle radar","Cycle target",
-            "Follow temporarily","Chase tracking","Look at target","Toggle multi-lock"
-        };
         private readonly ConfigFile file;
-        internal Func<KeyboardShortcut,bool> Reserved {get;set;}
+        internal Func<KeyboardShortcut,ControllerButton,string> Reserved {get;set;}
+        internal Func<int,string> Hint {get;set;}
+        internal string Description(int i){return Hint==null?Also[i]:Hint(i);}
+        internal const string Primary="Controller buttons",Secondary="Controller buttons 2";
         private readonly ConfigEntry<KeyboardShortcut>[] keys=new ConfigEntry<KeyboardShortcut>[Count];
-        private readonly ConfigEntry<string>[] buttons=new ConfigEntry<string>[Count];
-        private readonly ControllerButton[] devices=new ControllerButton[Count];
+        private readonly ConfigEntry<string>[,] buttons=new ConfigEntry<string>[Count,2];
+        private readonly ControllerButton[,] devices=new ControllerButton[Count,2];
         private readonly Chord[] chords=new Chord[Count];
         internal static readonly KeyCode[] Modifiers={KeyCode.LeftControl,KeyCode.RightControl,KeyCode.LeftShift,
             KeyCode.RightShift,KeyCode.LeftAlt,KeyCode.RightAlt,KeyCode.LeftCommand,KeyCode.RightCommand};
@@ -79,33 +69,30 @@ namespace Flightview
         private int lastSample=-1;
         private bool suspended;
 
-        internal static KeyboardShortcut Default(int i)
-        {
-            switch((Command)i)
-            {
-                case Command.Cockpit:return new KeyboardShortcut(KeyCode.F6,KeyCode.LeftControl);
-                case Command.Radar:return new KeyboardShortcut(KeyCode.F7,KeyCode.LeftControl);
-                case Command.View:return new KeyboardShortcut(KeyCode.F8,KeyCode.LeftControl);
-                case Command.Select:return new KeyboardShortcut(KeyCode.F9,KeyCode.LeftControl);
-                case Command.Look:return new KeyboardShortcut(KeyCode.LeftAlt);
-                default:return KeyboardShortcut.Empty;
-            }
-        }
-
-        internal FlightShortcuts(ConfigFile config)
+        // A seed supplies initial values only. ConfigFile.Bind always gives a
+        // player's saved entry (including an explicit clear) priority over it.
+        internal FlightShortcuts(ConfigFile config,Func<int,Shortcut> seed=null)
         {
             file=config;
             bool auto=file.SaveOnConfigSet;
             file.SaveOnConfigSet=false;
             try{
                 for(int i=0;i<Count;i++){
-                    keys[i]=file.Bind("Controls",Names[i],Default(i),Titles[i]+". Set in Options > Flightview > Controls.");
-                    buttons[i]=file.Bind("Controller buttons",Names[i],"","Assign a joystick or gamepad button in Flightview controls.");
-                    int slot=i;
-                    chords[slot]=new Chord(keys[slot].Value);
-                    keys[slot].SettingChanged+=delegate{chords[slot]=new Chord(keys[slot].Value);};
-                    devices[slot]=ControllerButton.Read(buttons[slot].Value);
-                    buttons[slot].SettingChanged+=delegate{devices[slot]=ControllerButton.Read(buttons[slot].Value);};
+                    int row=i;
+                    var initial=seed==null?new Shortcut{Keyboard=Default(i)}:seed(i);
+                    var key=file.Bind("Controls",Names[i],initial.Keyboard,Titles[i]+". Set under Controls.");
+                    keys[i]=key;
+                    chords[i]=new Chord(key.Value);
+                    key.SettingChanged+=delegate{chords[row]=new Chord(key.Value);};
+                    for(int j=0;j<2;j++){
+                        int column=j;
+                        var existing=initial.Device(j+1);
+                        var item=file.Bind(j==0?Primary:Secondary,Names[i],existing==null?"":existing.Save(),
+                            "Assign a gamepad or joystick button under Controls.");
+                        buttons[i,j]=item;
+                        devices[i,j]=ControllerButton.Read(item.Value);
+                        item.SettingChanged+=delegate{devices[row,column]=ControllerButton.Read(item.Value);};
+                    }
                 }
             }
             finally{file.SaveOnConfigSet=auto;}
@@ -113,14 +100,18 @@ namespace Flightview
         internal Shortcut[] Snapshot()
         {
             var snapshot=new Shortcut[Count];
-            for(int i=0;i<Count;i++)snapshot[i]=new Shortcut{Keyboard=keys[i].Value,Button=devices[i]};
+            for(int i=0;i<Count;i++)
+                snapshot[i]=new Shortcut{Keyboard=keys[i].Value,Button=devices[i,0],Alternate=devices[i,1]};
             return snapshot;
         }
         private void Apply(Shortcut[] changes)
         {
             for(int i=0;i<Count;i++){
                 keys[i].Value=changes[i].Keyboard;
-                buttons[i].Value=changes[i].Button==null?"":changes[i].Button.Save();
+                for(int j=0;j<2;j++){
+                    var device=changes[i].Device(j+1);
+                    buttons[i,j].Value=device==null?"":device.Save();
+                }
             }
         }
         internal void Save(Shortcut[] changes)
@@ -134,8 +125,8 @@ namespace Flightview
             finally{file.SaveOnConfigSet=auto;}
         }
 
-        // One logical press per frame even if both alternatives were pressed.
-        // Do not treat an already held button as a press on resume or reconnect.
+        // Sample once. Multiple alternatives on the same frame are one press.
+        // A held chord must start in flight to resume a camera hold.
         internal void Sample(bool active,int frame)
         {
             if(!active){
@@ -149,17 +140,19 @@ namespace Flightview
             IList<Joystick> sticks=ReInput.isReady && player!=null ? player.controllers.Joysticks:null;
             for(int i=0;i<Count;i++){
                 var key=chords[i];
-                var device=devices[i];
-                Joystick stick=device==null?null:device.Match(sticks);
-                bool press=key.Active(input,false) ||
-                    (stick!=null && stick.GetButtonDownById(device.Element));
-                bool continuous=i==(int)Command.Look || i==(int)Command.Follow;
-                down[i]=!suspended && press;
-                if(continuous){
-                    bool level=key.Active(input,true) ||
-                        (stick!=null && stick.GetButtonById(device.Element));
-                    held[i]=level && (held[i] || down[i]);
+                bool press=key.Active(input,false);
+                bool continuous=Continuous(i);
+                bool level=continuous && key.Active(input,true);
+                for(int j=0;j<2;j++){
+                    var device=devices[i,j];
+                    if(device==null)continue;
+                    var stick=device.Assigned(sticks);
+                    if(stick==null)continue;
+                    press|=stick.GetButtonDownById(device.Element);
+                    if(continuous)level|=stick.GetButtonById(device.Element);
                 }
+                down[i]=!suspended && press;
+                held[i]=level && (held[i] || down[i]);
             }
             suspended=false;
         }

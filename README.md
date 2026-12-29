@@ -1,4 +1,4 @@
-# Flightview 0.4.5
+# Flightview 0.4.6
 
 **[Download Flightview ZIP](https://github.com/redlinejp/Flightview/releases/latest/download/Flightview.zip)** · [All releases](https://github.com/redlinejp/Flightview/releases) · [Build from source](BUILD.md)
 
@@ -10,9 +10,9 @@ Flightview keeps the cockpit, HUD-only view and third-person chase camera on one
 2. For a first mod, install the Windows x64 Mono edition of [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) alongside `NuclearOption.exe`. Keep an existing working BepInEx 5 installation.
 3. Move any earlier version of this HUD and camera mod out of `BepInEx/plugins`. Keep the backup outside the game. Two copies can both receive camera and targeting inputs.
 4. Copy **Flightview** into `BepInEx/plugins`. Check for `Flightview/Flightview.dll` inside that folder. This gives you the HUD, cameras, radar and maps with Nuclear Option's targeting.
-5. Move the old **FlightviewTargeting** companion out of the game, including any disabled copy. Keep the old configuration. For assisted selection, install **AceTargeting 0.4.5** beside **Flightview**. It can also run on its own.
+5. Move the old **FlightviewTargeting** companion out of the game, including any disabled copy. Keep the old configuration. For assisted selection, install **AceTargeting 0.4.6** beside **Flightview**. It can also run on its own.
 6. In Nuclear Option Mod Manager, enable each mod you want and refresh saved packs. Avoid reapplying a pack with the previous targeting companion.
-7. Check `BepInEx/LogOutput.log` for `Flightview 0.4.5 ready` and, when installed, `AceTargeting 0.4.5 ready`. Flightview keeps `local.flightview.cfg`. AceTargeting imports prior targeting choices once and then uses `local.acetargeting.cfg`.
+7. Check `BepInEx/LogOutput.log` for `Flightview 0.4.6 ready` and, when installed, `AceTargeting 0.4.6 ready`. Flightview keeps `local.flightview.cfg`. AceTargeting imports prior targeting choices once and then uses `local.acetargeting.cfg`.
 
 Flightview listens to the actions you assign in Nuclear Option. Keep those bindings, including your joystick setup. If the game update reset them, reassign them in the game's own Controls menu. Flightview does not restore or recalibrate controllers. Use **Options → Flightview → Controls** for Flightview's extra shortcuts.
 
@@ -28,14 +28,20 @@ Preserve your usual options after `%command%`. Start once to generate BepInEx’
 
 ## Bind Flightview commands
 
-Open **Options → Flightview → Controls**. Select next target, Follow temporarily and Toggle multi-lock require AceTargeting in assisted mode. With native targeting, use the game's own Select action. Your saved shortcuts remain available when you switch back.
+Open **Options → Flightview → Controls**. Flightview shows a page for each installed companion. Select **AceTargeting** for Select next target and Toggle multi-lock, or **TracerCam** for its six camera shortcuts. **Follow temporarily** stays on the Flightview page because it moves the camera. All three targeting gestures require AceTargeting in assisted mode. With native targeting, use the game's own Select action.
 
-1. Pick the **Keyboard or mouse** or **Controller or joystick** slot for an action. You can use both slots.
-2. Press the new key or button. Hold modifiers before pressing the main key, or release a modifier to use it alone. Mouse 1 is left click, Mouse 2 is right click and Mouse 3 is the wheel button. Controller capture accepts buttons, not axes. Use a controller assigned to your pilot.
-3. Press **Esc** to cancel capture or wait 12 seconds. **Clear** removes just one slot. **Revert controls** restores the last saved set. **Reset controls** puts the defaults below in the draft.
-4. Choose **Save controls**. **HUD layout** returns to the editor. Layout and shortcut changes have separate Save buttons.
+Each mod saves its own bindings. Without Flightview, the two companions show their own **Controls** buttons under **Options → AceTargeting** and **Options → TracerCam**. CI-22B and GP-06 Crossfire use the game's existing actions.
 
-Choose a free button for a direct shortcut. Duplicate Flightview assignments and matching shortcuts from an installed TracerCam are blocked in the editor. A yellow warning can flag a possible overlap with a game action. Flightview cannot check every context or third-party mod. A shared input can run both actions. Clear a Flightview shortcut to leave the game's assignment alone.
+Each action accepts **Keyboard or mouse** plus two **Gamepad or joystick** buttons. To use both an Xbox controller and a flight stick, select slot **1** and press the Xbox button you want, then select slot **2** and press the stick button. Either slot accepts either device. The numbers identify alternatives for the action, independent of USB port or connection order.
+
+- Use a device assigned to your pilot in Nuclear Option. Select a digital button the game recognizes. Set axes, triggers reported as axes, calibration and native flight actions in the game's own Controls menu.
+- Press **Esc** or wait 12 seconds to cancel capture. **Clear** removes one slot. **Reset defaults** previews this page's original bindings. **Revert changes** discards edits. Choose **Save controls** before switching pages. Other settings have separate Save buttons.
+- The editor checks for duplicate shortcuts across Flightview, AceTargeting and TracerCam. A warning about a native control means both actions could run. Check other mods separately. Changing shortcuts leaves the game's bindings alone.
+- If you see **Check device**, reconnect the controller or select the slot and press a button on the replacement. When no persistent device ID is available, the model must be unique. Two indistinguishable devices cannot share this fallback.
+
+For a key combination, hold the modifiers before pressing the main key. Release a modifier by itself to bind it alone. Mouse 1 is left click, Mouse 2 is right click and Mouse 3 is the wheel button.
+
+### Default Flightview and AceTargeting shortcuts
 
 | Action | Existing gesture | Extra shortcut by default |
 | --- | --- | --- |
@@ -50,8 +56,6 @@ Choose a free button for a direct shortcut. Duplicate Flightview assignments and
 | Toggle multi-lock | Hold Next Weapon | Unbound |
 
 The extra buttons for orbit, radar and multi-lock work with a single press. **Follow temporarily** starts immediately and returns to the previous view on release. **Look at target** works while held in chase. The original hold gestures stay available. A short press of Switch Countermeasure changes the active system on release. Assign a different button if you want a dedicated map key.
-
-Controller shortcuts use a device identifier when available. With no identifier, Flightview accepts a unique matching model. If identical devices cannot be distinguished, the shortcut stays inactive while ambiguous. Rebind after changing controller modes or moving your settings to a different device.
 
 ## Customize the HUD
 
@@ -68,7 +72,7 @@ Choose **Save layout** to apply the draft across aircraft. Undo, reset and rever
 
 ### TracerCam in single-player
 
-- **With standalone TracerCam 0.5.0**, open **Options → Flightview → TracerCam**. It starts in **Auto** with **Impact only** on a fresh setup. Turn on **Use Flightview grid**, save the camera settings, move or resize the 3:2 preview and choose **Save layout**. **Right Ctrl + F9** stops the camera. **Right Ctrl + F6** from Off arms Auto. Only one camera draws the inset.
+- **With TracerCam 0.5.1**, open **Options → Flightview → TracerCam**. It starts in **Auto** with **Impact only** on a fresh setup. Turn on **Use Flightview grid**, save the camera settings, move or resize the 3:2 preview and choose **Save layout**. **Right Ctrl + F9** stops the camera. **Right Ctrl + F6** from Off arms Auto. Only one camera draws the inset.
 - **With Flightview alone**, switch **TracerCam** on in the layout editor. Position it like any other group and choose **Save layout**. The built-in view shows the available pod between shots and can follow your own tracers and missiles. It is off by default. The separate plugin is optional and is not included in this ZIP.
 
 ## Flying
@@ -79,7 +83,7 @@ Cycle cockpit → rear chase → HUD-only → cockpit. Tap or hold Switch View a
 
 Flightview uses Nuclear Option's own world markers, selected colors and weapon sights. The optional list at upper left names your targets in order. Pending marks remain green and confirmed locks turn red on the list. The game colors the markers in the world. **SHOOT** counts rounds ready now. A designation can remain selected outside the weapon's range or firing arc. Shooting alone does not clear the marks. No extra ammunition is supplied.
 
-The HUD by itself leaves selection, target order and firing to Nuclear Option. With **AceTargeting** installed, open **Options → AceTargeting** or **Options → Flightview → AceTargeting**. Both open the same editor. Choose **Nuclear Option** to restore native selection or **AceTargeting** for assisted targeting. Press **Save changes** before leaving Options.
+The HUD by itself leaves selection, target order and firing to Nuclear Option. With **AceTargeting** installed, open **Options → Flightview → AceTargeting**. Choose **Nuclear Option** to restore native selection or **AceTargeting** for assisted targeting. Press **Save changes** before leaving Options.
 
 - The first tap favors an eligible contact near the center of your view. Aim at another contact or tap again to cycle. **Prefer attackers** gives aircraft targeting you priority on later taps after deliberate aim.
 - **Adaptive** lets an eligible nearby rear threat enter the cycle. **If view is clear** only searches off screen when no eligible contact is visible. **On-screen only** keeps the cycle in view. Aircraft-launched air-to-air missiles are excluded. Selecting a threat behind you leaves weapon limits intact.
@@ -124,6 +128,6 @@ To remove assisted targeting, disable **AceTargeting** in the manager or move it
 
 [Plugin source](src/) · [Build instructions](BUILD.md)
 
-This mod can be installed on its own. The five standalone plugins passed offline loader checks individually and together on Nuclear Option 0.35.4. Combined gameplay, multiplayer and Steam Deck operation remain unverified for this set.
+This mod can be installed on its own. The five standalone plugins passed offline loader checks individually and together on Nuclear Option 0.35.4. Controls were checked offline using simulated controller inputs. Physical controllers, gameplay and Steam Deck operation still need in-game verification.
 
 Other Nuclear Option mods — [CI-22B](https://github.com/redlinejp/CI-22B) · [GP-06-Crossfire](https://github.com/redlinejp/GP-06-Crossfire) · [AceTargeting](https://github.com/redlinejp/AceTargeting) · [TracerCam](https://github.com/redlinejp/TracerCam)

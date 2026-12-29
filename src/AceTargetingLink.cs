@@ -20,10 +20,19 @@ namespace Flightview
                 {"Select",new Func<bool>(SelectTap)},
                 {"Follow",new Func<bool>(BeginSelectHold)},
                 {"Disconnect",new Action(()=>{
-                    if(Targeting==peer)Targeting=native;
+                    if(Targeting==peer){
+                        Targeting=native;targetButtons=null;targetControls=null;targetPress=0;
+                    }
                     if(TargetOptions==menu)TargetOptions=null;
                 })}
             };
+            Delegate build,buttons;
+            if(api.TryGetValue("Controls",out build) && api.TryGetValue("ShortcutInput",out buttons)){
+                var capture=(Func<bool,int>)buttons;
+                callbacks.Add("Controls",ConnectControlPageV1("AceTargeting",()=>Targeting==peer,
+                    (Action<UnityEngine.RectTransform,TMPro.TMP_FontAsset,Action<bool>>)build));
+                targetButtons=capture;
+            }
             Targeting=peer;
             TargetOptions=menu;
             return callbacks;
