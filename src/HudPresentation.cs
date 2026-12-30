@@ -7,13 +7,11 @@ namespace Flightview
     internal sealed partial class FlightHudOverlay
     {
         private HudMotion.WarningLamp warningBlink;
-        private HudMotion.Message weaponBlink;
         private int presentationFrame=-1, messageFrame=-1;
         private Aircraft presentationOwner;
         private double entered;
         private float mapDelta;
         private Unit currentMark;
-        private string visibleHint;
         private bool showWarning;
         internal bool ShowStores { get { return presentationOwner && Visible; } }
 
@@ -27,11 +25,10 @@ namespace Flightview
                 entered=now;
                 presentationFrame=messageFrame=-1;
                 world.Show(false);
-                worldFrame=-1;
+                worldFrame=canvasFrame=-1;
                 nextSample=0;
                 ranges.Reset(DisplayPlan);
                 warningBlink=default(HudMotion.WarningLamp);
-                weaponBlink=default(HudMotion.Message);
                 ResetCursors();
             }
             if(presentationFrame==Time.frameCount) return;
@@ -48,7 +45,7 @@ namespace Flightview
         {
             internal TargetingProvider.Acquisition Assignment;
             internal int Seen,Updated;
-            internal bool Locked,Special,NativeEligible;
+            internal bool Locked,Special;
         }
         private readonly Dictionary<Unit,Seeker> seekers=new Dictionary<Unit,Seeker>();
         private readonly List<Unit> finished=new List<Unit>();
@@ -58,7 +55,6 @@ namespace Flightview
         {
             seekers.Clear();
             readyRows.Clear();
-            currentFrameHint=null;
             cursorStation=null;
         }
 
@@ -101,9 +97,8 @@ namespace Flightview
                 Seeker s;
                 if(c.Friendly || c.AirToAir || !seekers.TryGetValue(c.Unit,out s))continue;
                 s.Updated=worldFrame;
-                s.NativeEligible=s.Assignment==null && NativeReady(plane,station,c,s.Special);
                 s.Locked=s.Assignment!=null ? s.Assignment.Confirmed :
-                    (s.Locked ? NativeHeld(plane,c) : s.NativeEligible);
+                    (s.Locked ? NativeHeld(plane,c) : NativeReady(plane,station,c,s.Special));
             }
         }
 
@@ -122,7 +117,12 @@ namespace Flightview
 
         private static bool NativeHeld(Aircraft plane,Contact c)
         {
-            // The host owns loss of a map selection. Readiness can come and go.
+            // A launch interval alone is not lock loss. An explicit loss of
+            // laser designation applies only to the current reference unit.
+            var station=plane.weaponManager.currentWeaponStation;
+            if(WeaponCues.UsesRocketSight(station) && WeaponCues.MissileAircraft==plane &&
+               WeaponCues.MissileStation==station && WeaponCues.MissileFrame==Time.frameCount &&
+               WeaponCues.EvaluatedTarget==c.Unit && WeaponCues.Hint=="NOT LASED")return false;
             return c.Selected && c.Unit && !c.Unit.disabled && plane.weaponManager.CheckIsTarget(c.Unit);
         }
 

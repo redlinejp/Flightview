@@ -7,7 +7,8 @@ namespace Flightview
     internal sealed class ScopeSettings
     {
         private readonly ConfigFile file;
-        private readonly ConfigEntry<bool> native;
+        private readonly ConfigEntry<bool> native,alternate;
+        private readonly ConfigEntry<LockEffect> effect;
         private readonly ConfigEntry<float>[] entries=new ConfigEntry<float>[8];
         internal ScopePlan Current {get;private set;}
 
@@ -20,9 +21,13 @@ namespace Flightview
             {
                 native=file.Bind("Radar and maps","Native icons",true,
                     "Use Nuclear Option contact icons on all three Flightview displays.");
+                alternate=file.Bind("Radar and maps","Use alternate enemy colors",true,
+                    "HUD enemies are green, amber when selected and red on confirmed lock. Flightview maps show enemies in white and active destroy objectives in red.");
+                effect=file.Bind("Radar and maps","Lock effect",LockEffect.ShockwaveSpin,
+                    "Briefly pulse each confirmed hostile HUD marker. Spin rotates only the expanding diamond.");
                 Bind("Radar",0,ScopePlan.Defaults.Radar);
                 Bind("Regional map",4,ScopePlan.Defaults.Region);
-                Current=new ScopePlan(Read(0),Read(4),native.Value);
+                Current=new ScopePlan(Read(0),Read(4),native.Value,alternate.Value,effect.Value);
             }
             finally{file.SaveOnConfigSet=auto;}
         }
@@ -51,6 +56,8 @@ namespace Flightview
             Set(0,plan.Radar);
             Set(4,plan.Region);
             native.Value=plan.NativeIcons;
+            alternate.Value=plan.AlternateEnemyColors;
+            effect.Value=plan.Effect;
         }
         internal void Save(ScopePlan plan)
         {

@@ -11,7 +11,6 @@ namespace Flightview
         private HudLayout custom;
         private HudLayout Layout {get{return custom??data.Layout;}}
         private bool Example {get{return custom!=null;}}
-        private bool laserHint;
         private readonly List<Rect> localBlockers=new List<Rect>(24);
         private readonly List<Rect> rungMarks=new List<Rect>(96);
         private void Group(Region group)
@@ -110,10 +109,10 @@ namespace Flightview
         }
 
         private void DisplayFixed(Aircraft plane,Transform attitude,float heading,float throttle,
-            bool showTopLeft,List<CockpitAlerts.Notice> notices,string weaponHint)
+            bool showTopLeft,List<CockpitAlerts.Notice> notices)
         {
             Layout.ShowClock=showTopLeft;
-            if(HasList || notices.Count>0 || warning || !string.IsNullOrEmpty(weaponHint))StartReadouts();
+            if(HasList || notices.Count>0 || warning)StartReadouts();
             var speedBox=data.Widgets["speedFrame"].Rect;
             var altBox=data.Widgets["altitudeFrame"].Rect;
             float speedColumn=speedBox.xMax,altitudeColumn=altBox.xMin;
@@ -199,11 +198,8 @@ namespace Flightview
             if(collectReadouts && power)readouts.Add(LayoutBox(Region.Power,new Rect(1360,377,96,104)));
             Group(Region.Compass);
             DrawCompass(heading);
-            float delta=messageFrame==Time.frameCount ? 0:Time.deltaTime;
             messageFrame=Time.frameCount;
-            bool shoot=weaponHint!=null && weaponHint.StartsWith("SHOOT",StringComparison.Ordinal);
-            visibleHint=weaponBlink.Advance(shoot ? null:weaponHint,HudMotion.WeaponInterval,delta)||shoot||Example ? weaponHint:null;
-            CenterNotices(notices,weaponHint,true);
+            CenterNotices(notices,true);
             if(Cockpit)Attitude(attitude,null);
             DrawTargetList();
             PaintNotices();

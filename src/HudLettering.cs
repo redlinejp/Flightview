@@ -36,7 +36,6 @@ namespace Flightview
             table[(int)Region.Urgent]=new[]{new LetterRun("Warning title",18),new LetterRun("Seeker type",16)};
             table[(int)Region.Gear]=new[]{new LetterRun("Gear status",17)};
             table[(int)Region.Approach]=new[]{new LetterRun("Gear warning",17)};
-            table[(int)Region.Readiness]=new[]{new LetterRun("Weapon cue",18)};
             table[(int)Region.FlightModes]=new[]{new LetterRun("Flight modes",18)};
             table[(int)Region.Stall]=new[]{new LetterRun("Stall warning",20)};
             table[(int)Region.Terrain]=new[]{new LetterRun("Terrain warning",21)};

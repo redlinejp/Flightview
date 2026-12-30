@@ -64,7 +64,6 @@ namespace Flightview
             ReleasePicture();
             if(feed)UnityEngine.Object.Destroy(feed.gameObject);
             feed=null;
-            sensor=null;optics=null;forwardMount=null;
         }
         int LayoutInset(Camera world)
         {
@@ -74,7 +73,7 @@ namespace Flightview
             // Limit GPU cost at high screen resolutions without changing the panel.
             return Mathf.Clamp(Mathf.RoundToInt(frame.width/16f),1,60);
         }
-        void ShowInset(Camera world,Vector3 position,Quaternion rotation,float lens,Camera pod=null)
+        void ShowInset(Camera world,Vector3 position,Quaternion rotation,float lens)
         {
             // One independent base camera. Do not clone the audio listener, input,
             // HUD, cockpit camera stack, or any gameplay components.
@@ -119,21 +118,19 @@ namespace Flightview
                 if(!picture.Create())throw new System.InvalidOperationException("Cannot create the inset render target.");
                 feed.targetTexture=picture;
             }
-            feed.cullingMask=pod?pod.cullingMask:world.cullingMask;
-            feed.nearClipPlane=pod?2f:.12f;
-            feed.farClipPlane=pod?pod.farClipPlane:world.farClipPlane;
+            feed.cullingMask=world.cullingMask;
+            feed.nearClipPlane=.12f;
+            feed.farClipPlane=world.farClipPlane;
             feed.transform.SetPositionAndRotation(position,rotation);
-            feed.fieldOfView=pod || phase==Phase.Impact?lens:lens*.79f;
+            feed.fieldOfView=phase==Phase.Impact?lens:lens*.79f;
             feed.aspect=16f/9;
             feed.ResetWorldToCameraMatrix();
             feed.ResetProjectionMatrix();
             feed.ResetCullingMatrix();
             feed.enabled=true;
-            if(!pod){
-                lastFeed=Time.frameCount;
-                lastPod=-1;
-                podPicture=null;
-            }
+            lastFeed=Time.frameCount;
+            lastPod=-1;
+            podPicture=null;
         }
         bool DrawInset()
         {

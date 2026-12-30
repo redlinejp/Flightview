@@ -16,7 +16,7 @@ namespace Flightview
     internal enum Region
     {
         Free,Compass,Speed,Altitude,Fuel,Throttle,Pitch,Motion,Height,Power,Weapons,Aircraft,
-        Radar,Map,Threats,Gear,Approach,Readiness,FlightModes,Stall,Terrain,Rotor,Systems,Clock,TracerCam,Damage,Urgent,Targets,Count
+        Radar,Map,Threats,Gear,Approach,FlightModes,Stall,Terrain,Rotor,Systems,Clock,TracerCam,Damage,Urgent,Targets,Count
     }
 
     // Normalized presentation only. No projection used by aiming, picking, or guidance
@@ -96,7 +96,6 @@ namespace Flightview
             // Gear and threat notices inherit the neighbouring instrument transform.
             add(Region.Gear,"Gear status",1217,564,186,34);
             add(Region.Approach,"Gear warnings",1215,450,162,36);
-            add(Region.Readiness,"Weapon cue",830,358,260,69);
             add(Region.FlightModes,"Flight modes",784,222,352,66);
             add(Region.Stall,"Stall warning",900,568,120,42);
             // Fixed to the viewport, equal distances above and below the sight.
@@ -256,6 +255,19 @@ namespace Flightview
                 if(size<area || (size==area&&id==selected)) {best=id;area=size;}
             }
             return best;
+        }
+        // The editor compares only persisted settings. A preview can switch
+        // aircraft, layout and clock without dirtying the player's file.
+        internal bool SameSettings(HudLayout other)
+        {
+            if(Font!=other.Font || Grid!=other.Grid || Hidden!=other.Hidden ||
+                TraceEnabled!=other.TraceEnabled || Targets!=other.Targets)return false;
+            for(int i=(int)Region.Compass;i<values.Length;i++){
+                var a=values[i];var b=other.values[i];
+                if(a.X!=b.X || a.Y!=b.Y || a.Size!=b.Size || a.Type!=b.Type)return false;
+            }
+            for(int i=0;i<heights.Length;i++)if(heights[i]!=other.heights[i])return false;
+            return true;
         }
         internal void CopyFrom(HudLayout source){
             Array.Copy(source.values,values,values.Length);Array.Copy(source.heights,heights,heights.Length);Font=source.Font;Grid=source.Grid;

@@ -11,10 +11,8 @@ namespace Flightview
     {
         // The HMD faces the view. The other centre and its reticle mount face
         // the aircraft. Leave both anchors alone, including all weapon children.
-        private static readonly FieldInfo Horizon=AccessTools.Field(typeof(PhysicalHMDCenter),"attitudeHorizon");
         private static readonly FieldInfo Stick=AccessTools.Field(typeof(PhysicalHUDCenter),"virtualJoystickPos");
         private static readonly Mask rearInk=new Mask(), screenInk=new Mask();
-        private static Transform horizon;
         private static Renderer joystick;
         private static PhysicalTargetScreen video;
         private static bool rear,dupVideo;
@@ -23,7 +21,7 @@ namespace Flightview
         {
             rearInk.Reset();screenInk.Reset();
             rear=dupVideo=false;
-            horizon=null;joystick=null;video=null;
+            joystick=null;video=null;
         }
         private static void ConfigureChase(bool chase,bool tracing)
         {
@@ -33,7 +31,6 @@ namespace Flightview
                 rear=chase;
                 if(rear)
                 {
-                    if(horizon)foreach(var r in horizon.GetComponentsInChildren<Renderer>(true))rearInk.Hide(r);
                     // The speed block already carries angle of attack. The
                     // cockpit hover vector otherwise passes through the sight.
                     if(apps!=null)foreach(var app in apps)
@@ -123,8 +120,6 @@ namespace Flightview
             ReleasePins();ClearChaseInk();
             panels=set!=null?originals.GetValue(set,Capture):null;
             var center=root.HUDCenterController;
-            var hmd=root.HMDCenterController;
-            horizon=hmd?Horizon.GetValue(hmd) as Transform:null;
             joystick=center?Stick.GetValue(center) as Renderer:null;
             input=joystick?new Pin(joystick.transform):null;
             if(set!=null)foreach(var app in set)if(app is PhysicalTargetScreen)video=(PhysicalTargetScreen)app;

@@ -15,7 +15,7 @@ namespace Flightview
     internal static partial class PhysicalLayer
     {
         private static readonly FieldInfo Readout = AccessTools.Field(typeof(PhysicalHMDCenter), "bearingReadout");
-        private static readonly FieldInfo Weapon = AccessTools.Field(typeof(CombatHUD), "weaponState");
+        private static readonly FieldInfo Horizon=AccessTools.Field(typeof(PhysicalHMDCenter),"attitudeHorizon");
 
         // Remember only renderers we actually changed. Neither the app's
         // enable/disable logic nor its simulation/data bindings are suspended.
@@ -61,7 +61,7 @@ namespace Flightview
             }
         }
 
-        private static readonly Mask instruments=new Mask(), appInk=new Mask(), weaponInk=new Mask(), threatInk=new Mask();
+        private static readonly Mask instruments=new Mask(), appInk=new Mask(), threatInk=new Mask();
         private static readonly FieldInfo Report=AccessTools.Field(typeof(PhysicalHUDRoot),"aircraftActions");
         private static readonly FieldInfo ReportFace=AccessTools.Field(typeof(PhysicalAircraftActions),"actionsText");
         private static readonly FieldInfo ReportBacking=AccessTools.Field(typeof(PhysicalAircraftActions),"background");
@@ -80,7 +80,8 @@ namespace Flightview
         private static int threatFrame=-1;
         private static PhysicalHUDRoot root;
         private static PhysicalHUDApp[] apps;
-        private static PhysicalHUDWeaponState weapon;
+        private static PhysicalHMDCenter visor;
+        private static readonly Mask visorInk=new Mask();
         private static TMP_Text bearing;
         private static int frame=-1;
         internal static TMP_FontAsset Font { get { return bearing ? bearing.font : null; } }
@@ -118,7 +119,7 @@ namespace Flightview
             if(matches!=1) throw new MissingFieldException("Physical HUD view gate changed.");
         }
 
-        private static void Prefix(){ImpactDepth.Restore();ReleasePins();}
+        private static void Prefix(){ReleasePins();}
 
         private static void Postfix(PhysicalHUDRoot __instance)
         {
@@ -143,11 +144,20 @@ namespace Flightview
                     instruments.Hide(center.WaterlineRenderer);
                     instruments.Hide(center.FlightPathRenderer);
                 }
-                var hmd=root.HMDCenterController;
-                if(hmd)
+            }
+            var hmd=root.HMDCenterController;
+            if(!ReferenceEquals(hmd,visor))
+            {
+                visorInk.Reset();
+                visor=hmd;
+                bearing=visor?Readout.GetValue(visor) as TMP_Text:null;
+                if(visor)
                 {
-                    bearing=Readout.GetValue(hmd) as TMP_Text;
-                    instruments.HideText(bearing);
+                    visorInk.HideText(bearing);
+                    // The small horizon disc and cross share a mount. Leave the
+                    // compass, visor anchors, target arrow and weapon sights alone.
+                    var horizon=Horizon==null?null:Horizon.GetValue(visor) as Transform;
+                    if(horizon)foreach(var r in horizon.GetComponentsInChildren<Renderer>(true))visorInk.Hide(r);
                 }
             }
             // The host can recreate the temporary action reporter when changing aircraft.
@@ -171,21 +181,7 @@ namespace Flightview
                 appOwner=root.CurrentAircraft;
                 BindApps(next);
             }
-            ConfigureChase(mod.RearHud,mod.Trace!=null && mod.Trace.HasFrame);
-            var combat=CombatHUD.i;
-            var state=combat ? Weapon.GetValue(combat) as PhysicalHUDWeaponState : null;
-            ImpactDepth.Present(state,root.HUDOverlayCamera);
-            if(weapon!=state)
-            {
-                weaponInk.Reset();
-                weapon=state;
-                // Replace only the central hint. The game owns the sight and arc symbol.
-                if(state is PhysicalHUDLaserGuidedState || state is PhysicalHUDMissileState)
-                {
-                    var type=state.GetType();
-                    weaponInk.HideText(AccessTools.Field(type,"hint").GetValue(state) as TMP_Text);
-                }
-            }
+            ConfigureChase(mod.RearHud,mod.Trace!=null && mod.Trace.ReplacesFloatingScreen);
         }
 
         private static void BindApps(PhysicalHUDApp[] current)
@@ -226,7 +222,7 @@ namespace Flightview
                           app is PhysicalGIndicator || app is PhysicalClimbrateGauge || app is PhysicalGearIndicator ||
                           app is PhysicalBearing || app is PhysicalFuelGauge || app is PhysicalThrottleGauge ||
                           app is PhysicalWeaponIndicator || app is PhysicalCounterMeasureIndicator ||
-                          app is PhysicalGameTime)) continue;
+                          app is PhysicalGameTime || app is PhysicalLoadingScreen)) continue;
                 foreach(var renderer in app.GetComponentsInChildren<Renderer>(true)) appInk.Hide(renderer);
                 // Includes the aircraft-mounted bearing app as well as the visor readout.
                 foreach(var label in app.GetComponentsInChildren<TextMeshPro>(true)) appInk.HideText(label);
@@ -281,7 +277,6 @@ namespace Flightview
 
         internal static void Restore()
         {
-            ImpactDepth.Clear();
             ClearThreats();
             if(ReferenceEquals(root,null))return;
             ReleasePins();ClearChaseInk();
@@ -290,11 +285,9 @@ namespace Flightview
             reportInk.Reset();
             reportOwner=null;reportLabel=null;
             appInk.Reset();
-            weaponInk.Reset();
-            bearing=null;
+            visorInk.Reset();visor=null;bearing=null;
             root=null;
             apps=null;
-            weapon=null;
             appOwner=null;
             PhysicalInstruments.Clear();
             frame=-1;
@@ -316,11 +309,15 @@ namespace Flightview
     [HarmonyPatch(typeof(PhysicalHUDLaserGuidedState),"UpdateWeaponDisplay")]
     internal static class PhysicalRocketCues
     {
-        private static void Postfix(Aircraft __0,List<Unit> __1,WeaponStation ___weaponStation,
-            bool ___hidden,bool ___allRequirementsMet,TextMeshPro ___hint)
+        private static void Prefix(float ___lastTextDisplay,out float __state)
         {
-            WeaponCues.Note(__0,___weaponStation,__1,__1!=null && __1.Count>0?__1[0]:null,
-                false,___hidden,___allRequirementsMet,___hint);
+            __state=___lastTextDisplay;
+        }
+        private static void Postfix(Aircraft __0,List<Unit> __1,WeaponStation ___weaponStation,
+            bool ___hidden,bool ___allRequirementsMet,TextMeshPro ___hint,float ___lastTextDisplay,float __state)
+        {
+            WeaponCues.NoteRocket(__0,___weaponStation,__1,___hidden,___allRequirementsMet,___hint,
+                ___lastTextDisplay!=__state);
         }
     }
 }

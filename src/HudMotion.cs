@@ -7,7 +7,6 @@ namespace Flightview
     internal static class HudMotion
     {
         internal const float HeadingStep=45f/4, TickSpacing=30f, TapeHalfWidth=134f;
-        internal const float WeaponInterval=.46f;
         // The warning lamp has one phase for every instrument. Keep its
         // cadence in seconds and start with a full lit interval on acquisition.
         internal struct WarningLamp
@@ -47,18 +46,6 @@ namespace Flightview
                 int index=(int)Math.Floor(reading/Minor);
                 Base=index*Minor;
                 Offset=(reading/Minor-index)*Pitch;
-            }
-        }
-
-        internal struct Message
-        {
-            private string current;
-            private double age;
-            internal bool Advance(string message, float interval, float dt)
-            {
-                if(current!=message) { current=message; age=0; }
-                else age+=Math.Max(0,dt);
-                return !string.IsNullOrEmpty(current) && (interval<=0 || age%(2*interval)<interval*1.3);
             }
         }
 

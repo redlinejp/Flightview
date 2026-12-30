@@ -244,10 +244,10 @@ namespace Flightview
 
         // Relative to the host's instruments. The physical text root collides with a
         // moved Flightview panel, so use the same layout for rendering and avoidance.
-        private void CenterNotices(List<CockpitAlerts.Notice> notices,string cue,bool paint)
+        private void CenterNotices(List<CockpitAlerts.Notice> notices,bool paint)
         {
             centerText.Clear();noticeRows.Clear();
-            if(notices.Count==0 && !warning && string.IsNullOrEmpty(cue)){collectReadouts=false;return;}
+            if(notices.Count==0 && !warning){collectReadouts=false;return;}
             if(!paint)StartReadouts();
             collectReadouts=false;
             int state=0,systems=0,threats=0,gear=0,damage=0,stores=0,fuel=0,hook=0,prop=0;
@@ -269,14 +269,6 @@ namespace Flightview
                 if(lane==CockpitAlerts.Position.Incoming && upper!=null)
                     Announce(Region.Urgent,960,448,246,upper,18,upper=="CAUTION"?Caution:Alert,
                         paint,0,showWarning,warning?warningTypeLine:null);
-                // Keep the central launch cue ahead of persistent status and the log.
-                if(lane==CockpitAlerts.Position.Damage && !string.IsNullOrEmpty(cue))
-                {
-                    bool ready=cue.StartsWith("SHOOT",StringComparison.Ordinal);
-                    var w=data.Widgets[laserHint?"laserCue":"releaseInfo"];
-                    Announce(Region.Readiness,w.Rect.center.x,w.Rect.center.y,248,cue,w.Points,
-                        ready?Alert:Green,paint,0,!string.IsNullOrEmpty(visibleHint));
-                }
                 foreach(var n in notices)
                 {
                     if(n.Location!=lane)continue;

@@ -20,7 +20,7 @@ namespace Flightview
             PreviewClock=clock;Draft.ShowClock=clock;Draft.Chase=Draft.Wide=false;
         }
         internal bool Available(Region id){return Draft.Available(id) && (id!=Region.Clock||PreviewClock);}
-        internal bool Dirty {get{return Draft.Serialize()!=active.Serialize();}}
+        internal bool Dirty {get{return !Draft.SameSettings(active);}}
         internal void Snapshot(){
             if(undo.Count>=48) undo.RemoveAt(0);
             undo.Add(Draft.Duplicate());
@@ -36,9 +36,12 @@ namespace Flightview
             SelectAvailable();
         }
         internal void CycleTargets(){
-            End();Snapshot();
-            Draft.SetTargets(Draft.Targets==TargetPlacement.Follow ? TargetPlacement.Fixed :
-                Draft.Targets==TargetPlacement.Fixed ? TargetPlacement.Hidden : TargetPlacement.Follow);
+            PlaceTargets(Draft.Targets==TargetPlacement.Follow?TargetPlacement.Fixed:
+                Draft.Targets==TargetPlacement.Fixed?TargetPlacement.Hidden:TargetPlacement.Follow);
+        }
+        internal void PlaceTargets(TargetPlacement placement){
+            End();
+            if(Draft.Targets!=placement){Snapshot();Draft.SetTargets(placement);}
             if(Draft.Available(Region.Targets)){Selected=Region.Targets;runIndex=0;}
             else SelectAvailable();
         }
@@ -105,9 +108,13 @@ namespace Flightview
             Snapshot();Draft.SetHeight(Selected,pt,target);
         }
         internal void CycleGrid(){
-            End();Snapshot();
             int g=Draft.Grid;
-            Draft.SetGrid(g==0?5:g==5?10:g==10?20:0);
+            SetGrid(g==0?5:g==5?10:g==10?20:0);
+        }
+        internal void SetGrid(int value){
+            End();
+            if(Draft.Grid==value)return;
+            Snapshot();Draft.SetGrid(value);
         }
         internal bool Adjusting {get{return dragging && moved;}}
         private static float SnapAxis(float value,float half,float limit,int step){

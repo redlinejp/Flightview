@@ -62,6 +62,7 @@ namespace Flightview
             }
             // Some stock HUD fonts omit the multiplication sign used by the salvo cue.
             if (value == '×' && font.characterLookupTable.TryGetValue('x', out glyph)) return true;
+            if (value == '·' && font.characterLookupTable.TryGetValue('-', out glyph)) return true;
             return font.characterLookupTable.TryGetValue('?',out glyph);
         }
         internal Texture2D Mask(TMP_FontAsset font,int index) {

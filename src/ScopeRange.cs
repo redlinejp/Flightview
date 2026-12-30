@@ -62,26 +62,41 @@ namespace Flightview
         }
     }
 
+    internal enum LockEffect { ShockwaveSpin, ShockwaveDiamondOnly, Off }
+
     internal sealed class ScopePlan
     {
         internal static readonly ScopePlan Defaults=new ScopePlan(
             new ZoomStops(2000,4000,8000,2),new ZoomStops(8000,16000,32000,2),true);
         internal readonly ZoomStops Radar,Region;
-        internal readonly bool NativeIcons;
-        internal ScopePlan(ZoomStops radar,ZoomStops region,bool nativeIcons)
+        internal readonly bool NativeIcons,AlternateEnemyColors;
+        internal readonly LockEffect Effect;
+        internal ScopePlan(ZoomStops radar,ZoomStops region,bool nativeIcons,bool alternateEnemyColors=true,
+            LockEffect effect=LockEffect.ShockwaveSpin)
         {
             Radar=radar;
             Region=region;
             NativeIcons=nativeIcons;
+            AlternateEnemyColors=alternateEnemyColors;
+            Effect=effect;
         }
-        internal bool Same(ScopePlan other)
+        internal bool SameRadar(ScopePlan other)
         {
             return Radar.Same(other.Radar) && Region.Same(other.Region) && NativeIcons==other.NativeIcons;
         }
+        internal bool SameFeedback(ScopePlan other)
+        {
+            return AlternateEnemyColors==other.AlternateEnemyColors && Effect==other.Effect;
+        }
+        internal bool Same(ScopePlan other) { return SameRadar(other) && SameFeedback(other); }
+        internal ScopePlan WithFeedback(bool alternate,LockEffect effect)
+        {
+            return new ScopePlan(Radar,Region,NativeIcons,alternate,effect);
+        }
         internal ScopePlan With(bool map,int index,int value)
         {
-            return map ? new ScopePlan(Radar,Region.With(index,value,true),NativeIcons)
-                : new ScopePlan(Radar.With(index,value,false),Region,NativeIcons);
+            return map ? new ScopePlan(Radar,Region.With(index,value,true),NativeIcons,AlternateEnemyColors,Effect)
+                : new ScopePlan(Radar.With(index,value,false),Region,NativeIcons,AlternateEnemyColors,Effect);
         }
     }
 
@@ -159,6 +174,11 @@ namespace Flightview
                 }
                 Zoom.Advance(Step,dt);
             }
+            internal float Remaining(ZoomStops stops)
+            {
+                double age=Step>stops.Middle?middleAge:nearAge;
+                return age<0?0:(float)Math.Max(0,stops.Wait-age);
+            }
             private static double Age(double t,bool clear,float dt,float wait)
             {
                 return !clear ? -1 : t<0 ? 0 : Math.Min(wait+dt,t+dt);
@@ -178,6 +198,10 @@ namespace Flightview
         internal float RadarStep {get{return compact.Step;}}
         internal float RegionStep {get{return regional.Step;}}
         private ScopePlan plan;
+        internal float Remaining(bool map)
+        {
+            return map?regional.Remaining(plan.Region):compact.Remaining(plan.Radar);
+        }
         internal void Reset(ScopePlan value=null)
         {
             plan=value??ScopePlan.Defaults;

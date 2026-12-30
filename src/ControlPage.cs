@@ -12,10 +12,9 @@ namespace Flightview
         {
             internal Func<bool> Active;
             internal Action<RectTransform,TMP_FontAsset,Action<bool>> Build;
+            internal Action<RectTransform,TMP_FontAsset,IDictionary<string,Delegate>> Settings,Bindings;
         }
         private ControlsLink cameraControls,targetControls;
-        private Func<bool,int> targetButtons;
-        private int targetPress;
 
         // Bind only framework delegates. Each companion still owns its settings,
         // button capture, persistence and all interpretation of pilot actions.
@@ -40,38 +39,38 @@ namespace Flightview
             ControlSheet.Open(parent,face,sender,"Flightview",pages.ContainsKey(page)?page:"Flightview",pages,closed);
         }
 
-        private string InputHint(int row)
-        {
-            var cmd=(Command)row;
-            bool alternate=cmd==Command.Select || cmd==Command.Multi;
-            if(alternate && targetButtons!=null)return null;
-            if(alternate || cmd==Command.Follow){
-                if(TargetOptions==null)return null;
-                if(!Targeting.Enabled)return "Assisted mode only";
-            }
-            return FlightShortcuts.Also[row];
-        }
         private void SampleControls(bool active)
         {
             Shortcuts.Sample(active,Time.frameCount);
-            targetPress=targetButtons==null?
-                ((Shortcuts.Pressed(Command.Select)?1:0) | (Shortcuts.Pressed(Command.Multi)?2:0)):
-                targetButtons(active && Targeting.Enabled);
         }
-    }
 
-    internal sealed partial class FlightviewPage
-    {
-        private bool onControls;
-        private Button controlsButton;
-        private void ShowControls()
+        // Register alongside V1 so input arbitration also works across upgrades.
+        public bool ConnectSettingsV2(string name,
+            Action<RectTransform,TMP_FontAsset,IDictionary<string,Delegate>> settings,
+            Action<RectTransform,TMP_FontAsset,IDictionary<string,Delegate>> bindings)
         {
-            if(onControls)return;
-            FlightviewPlugin.Instance.OpenControls(sheet,Face,controlsButton,"Flightview",()=>{
-                onControls=false;
-                Refresh();Fit();
-            });
-            onControls=true;
+            var link=name=="TracerCam"?cameraControls:name=="AceTargeting"?targetControls:null;
+            if(link==null || settings==null || bindings==null)return false;
+            link.Settings=settings;link.Bindings=bindings;
+            return true;
         }
+        private static bool Active(ControlsLink link){return link!=null && link.Active();}
+        internal MenuSection Populate(OptionsHub host,Action<IDictionary<string,Delegate>> placement)
+        {
+            bool ace=Active(targetControls),camera=Active(cameraControls);
+            if(ace && targetControls.Settings!=null)
+                host.Contribute("Targeting",null,targetControls.Settings,detail:"Multi-lock missiles");
+            var feedback=host.Add("Targeting",null,"Colors and lock effects");
+            if(camera && cameraControls.Settings!=null)
+                host.Contribute("TracerCam",null,cameraControls.Settings,placement);
+            host.Controls(Shortcuts);
+            if(ace && targetControls.Bindings!=null)
+                host.Contribute("Controls","AceTargeting",targetControls.Bindings);
+            if(camera && cameraControls.Bindings!=null)
+                host.Contribute("Controls","TracerCam",cameraControls.Bindings);
+            return feedback;
+        }
+        internal bool LegacyCamera {get{return Active(cameraControls) && cameraControls.Settings==null;}}
+        internal bool LegacyTargeting {get{return TargetOptions!=null && (!Active(targetControls) || targetControls.Settings==null);}}
     }
 }

@@ -9,12 +9,16 @@ namespace Flightview
         private struct TargetLine
         {
             internal readonly string Name;
-            internal readonly bool Confirmed;
-            internal TargetLine(string name,bool confirmed){Name=name;Confirmed=confirmed;}
+            internal readonly bool Confirmed,Enemy;
+            internal TargetLine(string name,bool confirmed,bool enemy=true){Name=name;Confirmed=confirmed;Enemy=enemy;}
+            internal Color Tint(bool alternate)
+            {
+                return Confirmed?HudTheme.Alert:alternate && Enemy?EnemyColors.Amber:HudTheme.Ink;
+            }
         }
         internal readonly List<Rect> FeedPixels=new List<Rect>(5);
         private readonly List<TargetLine> targetLines=new List<TargetLine>(16);
-        private readonly HashSet<Unit> listed=new HashSet<Unit>();
+        private readonly HashSet<Unit> designated=new HashSet<Unit>(),confirmed=new HashSet<Unit>();
         private readonly List<Rect> feedAreas=new List<Rect>(5);
         private readonly List<Rect> listCells=new List<Rect>(24);
         private string moreText,compactTitle;
@@ -24,9 +28,22 @@ namespace Flightview
         private void ReadRoster(Aircraft plane,Vector2 origin)
         {
             targetLines.Clear();
-            listed.Clear();
             feedAreas.Clear();
-            if(Layout.Targets==TargetPlacement.Hidden || !plane || !plane.weaponManager)return;
+            // The lock cue also needs this snapshot when the list is hidden.
+            bool labels=Layout.Targets!=TargetPlacement.Hidden;
+            ReadAssignments(plane,labels);
+            if(!labels)return;
+            if(Layout.Targets==TargetPlacement.Follow)
+                foreach(var r in FeedPixels)feedAreas.Add(new Rect((r.position-origin)/canvasScale,r.size/canvasScale));
+        }
+
+        // Markers and the optional list use the same identities and confirmation
+        // source. Looking up a pilot's selection alone never implies a lock.
+        private void ReadAssignments(Aircraft plane,bool labels)
+        {
+            designated.Clear();
+            confirmed.Clear();
+            if(!plane || !plane.weaponManager)return;
             var manager=plane.weaponManager;
             var station=manager.currentWeaponStation;
             var order=manager.GetTargetList();
@@ -37,18 +54,19 @@ namespace Flightview
             // flight selector. Duplicate vehicle types are distinct assignments.
             for(int i=0;i<order.Count;i++){
                 var unit=order[i];
-                if(!unit || unit.disabled || unit==plane || !listed.Add(unit))continue;
-                string label=unit.unitName;
-                if(string.IsNullOrWhiteSpace(label) && unit.definition)label=unit.definition.unitName;
-                if(string.IsNullOrWhiteSpace(label))label="UNKNOWN";
+                if(!unit || unit.disabled || unit==plane || !designated.Add(unit))continue;
                 Seeker cursor;
                 bool locked=owns ? mode.ConfirmedLock(unit) :
                     (seekers.TryGetValue(unit,out cursor) && cursor.Assignment==null &&
                      cursor.Seen==worldFrame && cursor.Locked);
-                targetLines.Add(new TargetLine(label,locked || readyRows.Contains(unit)));
+                if(!owns && !locked)locked=WeaponCues.RocketReady(plane,station,unit);
+                if(locked)confirmed.Add(unit);
+                if(!labels)continue;
+                string label=unit.unitName;
+                if(string.IsNullOrWhiteSpace(label) && unit.definition)label=unit.definition.unitName;
+                if(string.IsNullOrWhiteSpace(label))label="UNKNOWN";
+                targetLines.Add(new TargetLine(label,locked,DynamicMap.GetFactionMode(unit.NetworkHQ)==FactionMode.Enemy));
             }
-            if(Layout.Targets==TargetPlacement.Follow)
-                foreach(var r in FeedPixels)feedAreas.Add(new Rect((r.position-origin)/canvasScale,r.size/canvasScale));
         }
 
         private static bool Across(Rect panel,float x,float width)
@@ -146,7 +164,7 @@ namespace Flightview
                 var local=tr.Local(listCells[i+1]);
                 var entry=targetLines[i];
                 if(i>0 && i==limit-1 && overflow)Text(local.x,local.y,moreText,18,Green,local.width);
-                else Text(local.x,local.y,entry.Name,18,entry.Confirmed?Alert:Green,local.width);
+                else Text(local.x,local.y,entry.Name,18,entry.Tint((PreviewPlan??DisplayPlan).AlternateEnemyColors),local.width);
             }
         }
     }

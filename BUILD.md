@@ -1,4 +1,4 @@
-# Building Flightview 0.4.6
+# Building Flightview 0.5.6
 
 Use a Windows x64 installation of Nuclear Option 0.35.4 with BepInEx 5.4.23.6 for Mono. The build uses Windows PowerShell 5.1 or PowerShell 7 and the 64-bit .NET Framework C# compiler. No other mod is required.
 
@@ -19,6 +19,10 @@ With the game closed, follow the [installation instructions](README.md) using th
 
 ## Source guide
 
-[FlightviewPlugin](src/FlightviewPlugin.cs) is the entry point. [HudLayout](src/HudLayout.cs), [ScopeRange](src/ScopeRange.cs) and [ChaseMotion](src/ChaseMotion.cs) cover instruments, zoom and camera motion. [AceTargetingLink](src/AceTargetingLink.cs) and [TracerFeed](src/TracerFeed.cs) handle optional integrations. The [practice flight script](tools/Start-TestFlight.ps1) is an optional helper to put beside the installed plugin.
+[FlightviewPlugin](src/FlightviewPlugin.cs) is the entry point. [HudLayout](src/HudLayout.cs), [ScopeRange](src/ScopeRange.cs) and [ChaseMotion](src/ChaseMotion.cs) cover instruments, zoom and camera motion. [PhysicalLayer](src/PhysicalLayer.cs) hides duplicate instruments while leaving the game in charge of weapon sights. [AceTargetingLink](src/AceTargetingLink.cs) and [TracerFeed](src/TracerFeed.cs) handle optional integrations. The [practice flight script](tools/Start-TestFlight.ps1) is an optional helper to put beside the installed plugin.
 
-[ControlCatalog](src/ControlCatalog.cs) lists this mod's commands and defaults. [ControlSheet](src/ControlSheet.cs) draws the editor, [ShortcutEditor](src/ShortcutEditor.cs) checks pending changes and [FlightShortcuts](src/FlightShortcuts.cs) reads the saved buttons. Each plugin includes these files so it can run alone. Optional menu links pass UI callbacks at runtime.
+[ControlCatalog](src/ControlCatalog.cs) lists this mod's commands and defaults. [ControlSheet](src/ControlSheet.cs) draws the editor, [ShortcutEditor](src/ShortcutEditor.cs) checks pending changes and [FlightShortcuts](src/FlightShortcuts.cs) reads the saved buttons. Each plugin includes these files so it can run alone. [OptionsHub](src/OptionsHub.cs) manages tabs and saving. [MenuKit](src/MenuKit.cs) lays out the settings, and [MenuGuard](src/MenuGuard.cs) asks about unsaved changes before leaving Options. Each mod owns its data. The optional Flightview connection passes callbacks at runtime without a build dependency.
+
+[FlightviewOptions](src/FlightviewOptions.cs) runs the layout editor. [RadarPage](src/RadarPage.cs) demonstrates zoom using the same ranges as the flight instruments.
+
+[PluginLifecycle](src/PluginLifecycle.cs) owns patch installation, rollback and camera cleanup. [HudFrames](src/HudFrames.cs) coordinates the visible layers with [CameraHudLink](src/CameraHudLink.cs). [RadarContacts](src/RadarContacts.cs) reads contacts and [RadarDrawing](src/RadarDrawing.cs) draws the scope and maps. [FireControl](src/FireControl.cs) reads the optional multi-lock ready count. [NativeHud](src/NativeHud.cs) and [PhysicalLayer](src/PhysicalLayer.cs) observe weapon state for contact colors. Nuclear Option renders every sight. [DamageSchematic](src/DamageSchematic.cs), [PylonDisplay](src/PylonDisplay.cs) and [StoreIcon](src/StoreIcon.cs) handle the lower-right view. [GlyphDrawing](src/GlyphDrawing.cs) renders fallback artwork.

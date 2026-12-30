@@ -190,6 +190,33 @@ namespace Flightview
 
     internal static class WeaponCues
     {
+        internal static bool UsesRocketSight(WeaponStation station)
+        {
+            var info=station!=null ? station.WeaponInfo : null;
+            return info && info.laserGuided && !info.bomb && !info.glideBomb;
+        }
+
+        // Read the game's decision for the roster without editing the sight or its label.
+        internal static bool RocketReady(Aircraft plane,WeaponStation station,Unit unit)
+        {
+            if (!UsesRocketSight(station) || !plane || !plane.weaponManager || MissileAircraft!=plane ||
+                MissileStation!=station || MissileFrame!=Time.frameCount || GroupEnvelope || !LaunchEnvelope ||
+                !unit || unit.disabled || EvaluatedTarget!=unit || Hint!="SHOOT") return false;
+            var targets=plane.weaponManager.GetTargetList();
+            return targets!=null && targets.Count>0 && targets[0]==unit;
+        }
+
+        internal static void NoteRocket(Aircraft aircraft,WeaponStation station,List<Unit> list,
+            bool hidden,bool ready,TMP_Text hint,bool refreshed)
+        {
+            // The sight moves every frame. The game updates its text at 10 Hz.
+            // Between updates only the previously evaluated contact owns that text.
+            var target=list!=null && list.Count>0 ? list[0]:null;
+            bool same=MissileAircraft==aircraft && MissileStation==station && !GroupEnvelope &&
+                EvaluatedTarget==target && Time.frameCount-MissileFrame<=1;
+            Note(aircraft,station,list,target,false,hidden || (!refreshed && !same),ready,hint);
+        }
+
         internal static void Note(Aircraft aircraft, WeaponStation station, List<Unit> list, Unit target,
             bool group, bool hidden, bool ready, TMP_Text hint)
         {
@@ -224,11 +251,12 @@ namespace Flightview
     [HarmonyPatch(typeof(HUDLaserGuidedState), "UpdateWeaponDisplay")]
     internal static class ReadLaserState
     {
+        private static void Prefix(float ___lastTextDisplay,out float __state){__state=___lastTextDisplay;}
         private static void Postfix(Aircraft __0, List<Unit> __1, WeaponStation ___weaponStation,
-            bool ___hidden, bool ___allRequirementsMet, TextMeshProUGUI ___hint)
+            bool ___hidden, bool ___allRequirementsMet, TextMeshProUGUI ___hint,float ___lastTextDisplay,float __state)
         {
-            WeaponCues.Note(__0,___weaponStation,__1,__1!=null && __1.Count>0?__1[0]:null,
-                false,___hidden,___allRequirementsMet,___hint);
+            WeaponCues.NoteRocket(__0,___weaponStation,__1,___hidden,___allRequirementsMet,___hint,
+                ___lastTextDisplay!=__state);
         }
     }
 

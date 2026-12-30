@@ -1,8 +1,6 @@
-using System.Reflection;
+using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
-using TMPro;
-using NuclearOption.PhysicalHUD;
 
 namespace Flightview
 {
@@ -10,6 +8,20 @@ namespace Flightview
     {
         // The marker system also uses this canvas in chase. Never set alpha
         // on HUDCanvas, HUDCenter, HMDCenter, or an unknown child of any of them.
+        // Leaving the cockpit and entering chase can happen in a single frame.
+        // Restore alpha immediately, but let the incoming view reclaim our
+        // groups before queuing destruction. Unity can still return a group
+        // scheduled for deletion from GetComponent until rendering starts.
+        private static readonly HashSet<CanvasGroup> released = new HashSet<CanvasGroup>();
+
+        internal static void ReleaseUnusedGroups()
+        {
+            if (released.Count == 0) return;
+            foreach (var group in released)
+                if (group) UnityEngine.Object.Destroy(group);
+            released.Clear();
+        }
+
         private sealed class Layer
         {
             private GameObject host;
@@ -25,8 +37,8 @@ namespace Flightview
                 {
                     host = node;
                     group = node.GetComponent<CanvasGroup>();
-                    created = !group;
-                    if (created) group = node.AddComponent<CanvasGroup>();
+                    created = !group || released.Remove(group);
+                    if (!group) group = node.AddComponent<CanvasGroup>();
                     savedAlpha = group.alpha;
                 }
                 group.alpha = 0;
@@ -37,7 +49,7 @@ namespace Flightview
                 if (group)
                 {
                     group.alpha = savedAlpha;
-                    if (created) UnityEngine.Object.Destroy(group);
+                    if (created) released.Add(group);
                 }
                 host = null; group = null; created = false;
             }
@@ -53,12 +65,9 @@ namespace Flightview
                 "HMDCenter/Speed", "HMDCenter/Altitude", "HMDCenter/Bearing",
                 "HMDCenter/ArtificialHorizon", "HMDCenter/TopRightPanel", "HMDCenter/LowerLeftPanel"
             };
-            private static readonly FieldInfo State=AccessTools.Field(typeof(CombatHUD),"weaponState");
-            private static readonly FieldInfo MissileHint=AccessTools.Field(typeof(HUDMissileState),"hint");
-            private static readonly FieldInfo LaserHint=AccessTools.Field(typeof(HUDLaserGuidedState),"hint");
             private readonly Layer[] masked=new Layer[paths.Length];
             private readonly Transform[] nodes=new Transform[paths.Length];
-            private readonly Layer extras=new Layer(), hint=new Layer();
+            private readonly Layer extras=new Layer();
             private GameObject root;
             private bool activated;
             private Aircraft owner;
@@ -66,8 +75,6 @@ namespace Flightview
             private string prefab;
             private bool waitingForPrefab;
             private int count=-1;
-            private HUDWeaponState weapon;
-            private GameObject text;
 
             internal LegacyInstruments()
             {
@@ -113,28 +120,14 @@ namespace Flightview
                     }
                 }
                 extras.Hide(extra ? extra.gameObject : null);
-
-                var state=combat ? State.GetValue(combat) as HUDWeaponState : null;
-                if(state is PhysicalHUDWeaponState)state=null;
-                if(!state || state!=weapon || (text==null && !ReferenceEquals(text,null)))
-                {
-                    weapon=state;
-                    TMP_Text label=state is HUDMissileState ? MissileHint.GetValue(state) as TMP_Text :
-                        state is HUDLaserGuidedState ? LaserHint.GetValue(state) as TMP_Text : null;
-                    // Only the central launch instruction is replaced. Never mask the
-                    // whole weapon object, ranged target text or the stock no-shoot X.
-                    text=label && label.gameObject!=state.gameObject ? label.gameObject : null;
-                }
-                hint.Hide(text);
             }
 
             internal void Restore()
             {
-                hint.Restore();extras.Restore();
+                extras.Restore();
                 for(int i=0;i<masked.Length;i++){masked[i].Restore();nodes[i]=null;}
                 if(activated && root)root.SetActive(false);
                 root=null; activated=false; owner=null; center=extra=null; prefab=null;count=-1;waitingForPrefab=false;
-                weapon=null; text=null;
             }
         }
     }

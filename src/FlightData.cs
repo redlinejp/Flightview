@@ -42,8 +42,6 @@ namespace Flightview
             Slot("countermeasure",1692,1002,12,24);
             Slot("leftStore",1621,910,16,80);
             Slot("rightStore",1759,910,16,80);
-            Slot("releaseInfo",860,396,200,26,null,18);
-            Slot("laserCue",860,363,200,26,null,18);
             Slot("scope",100,725,300,300,"solid",20,false,.67f);
             Slot("sectorRails",100,725,300,300,"sector",20,false,.45f);
             float d = 300;

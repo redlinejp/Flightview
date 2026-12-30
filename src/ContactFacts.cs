@@ -8,6 +8,20 @@ namespace Flightview
     // Sensor and unit facts shared by the display and the optional selector.
     internal partial class TargetingProvider
     {
+        internal static Unit Selected(Aircraft plane)
+        {
+            var weapons = plane.weaponManager;
+            if (!weapons) return null;
+            var list = weapons.GetTargetList();
+            return list != null && list.Count > 0 ? list[0] : null;
+        }
+
+        internal static bool IsMissileWeapon(WeaponInfo weapon)
+        {
+            // Nuclear Option also uses Missile for bombs, artillery and unguided rockets.
+            return weapon && (weapon.missile || weapon.name == "info_missile_ufo" || weapon.laserGuided);
+        }
+
         internal static bool HasBombGuidance(WeaponInfo info)
         {
             // The cluster dispenser uses the impact sight. Its submunitions select their own contacts.
@@ -49,7 +63,7 @@ namespace Flightview
 
         internal static bool IsAircraftAirToAir(Missile missile, WeaponInfo weapon)
         {
-            if (!missile || !weapon || !FlightHudOverlay.IsMissileWeapon(weapon) || weapon.laserGuided) return false;
+            if (!missile || !weapon || !IsMissileWeapon(weapon) || weapon.laserGuided) return false;
             Unit launcher = missile.owner;
             if (!launcher && missile.ownerID != PersistentID.None) UnitRegistry.TryGetUnit(missile.ownerID, out launcher);
             if (launcher && !(launcher is Aircraft)) return false;

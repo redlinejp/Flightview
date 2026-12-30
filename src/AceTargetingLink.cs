@@ -5,9 +5,9 @@ namespace Flightview
 {
     public sealed partial class FlightviewPlugin
     {
-        // Optional, versioned handoff. All selectors and game mutations stay in
-        // AceTargeting. These callbacks keep the original camera and shortcuts.
-        public IDictionary<string,Delegate> ConnectAceTargetingV1(IDictionary<string,Delegate> api)
+        // Read-only contact state and menu contributions. The
+        // selector polls its own inputs regardless of instrument visibility.
+        public IDictionary<string,Delegate> ConnectAceTargetingV2(IDictionary<string,Delegate> api)
         {
             if(!this || Instance!=this || TargetOptions!=null || Instruments==null)
                 throw new InvalidOperationException("Flightview cannot accept another selector.");
@@ -17,22 +17,18 @@ namespace Flightview
             var callbacks=new Dictionary<string,Delegate>{
                 {"Running",new Func<bool>(()=>this && isActiveAndEnabled && Targeting==peer && Instance==this)},
                 {"Visible",new Func<bool>(()=>OwnsHud)},
-                {"Select",new Func<bool>(SelectTap)},
-                {"Follow",new Func<bool>(BeginSelectHold)},
+                // Older V2 companions require these keys. Neither can take over Select.
+                {"Following",new Func<bool>(()=>false)},
+                {"Follow",new Func<bool>(()=>false)},
                 {"Disconnect",new Action(()=>{
                     if(Targeting==peer){
-                        Targeting=native;targetButtons=null;targetControls=null;targetPress=0;
+                        Targeting=native;targetControls=null;
                     }
                     if(TargetOptions==menu)TargetOptions=null;
                 })}
             };
-            Delegate build,buttons;
-            if(api.TryGetValue("Controls",out build) && api.TryGetValue("ShortcutInput",out buttons)){
-                var capture=(Func<bool,int>)buttons;
-                callbacks.Add("Controls",ConnectControlPageV1("AceTargeting",()=>Targeting==peer,
-                    (Action<UnityEngine.RectTransform,TMPro.TMP_FontAsset,Action<bool>>)build));
-                targetButtons=capture;
-            }
+            callbacks.Add("Controls",ConnectControlPageV1("AceTargeting",()=>Targeting==peer,
+                (Action<UnityEngine.RectTransform,TMPro.TMP_FontAsset,Action<bool>>)api["Controls"]));
             Targeting=peer;
             TargetOptions=menu;
             return callbacks;
@@ -41,10 +37,8 @@ namespace Flightview
 
     internal sealed class AceTargetingLink : TargetingProvider
     {
-        private readonly Func<bool> enabled,multi,map,cycle;
+        private readonly Func<bool> enabled,multi,map;
         private readonly Func<Aircraft,WeaponStation,bool> owns;
-        private readonly Action toggle;
-        private readonly Action<bool> tick;
         private readonly Func<List<Unit>,string> status;
         private readonly Func<WeaponManager,Unit,bool,bool> show;
         private readonly Func<Unit,bool> locked;
@@ -62,9 +56,6 @@ namespace Flightview
             multi=(Func<bool>)api["Multi"];
             map=(Func<bool>)api["Map"];
             owns=(Func<Aircraft,WeaponStation,bool>)api["Owns"];
-            cycle=(Func<bool>)api["Cycle"];
-            toggle=(Action)api["Toggle"];
-            tick=(Action<bool>)api["Tick"];
             status=(Func<List<Unit>,string>)api["Status"];
             show=(Func<WeaponManager,Unit,bool,bool>)api["Show"];
             locked=(Func<Unit,bool>)api["Lock"];
@@ -78,9 +69,6 @@ namespace Flightview
         internal override bool Multi { get {return multi();} }
         internal override bool NativeMapActive { get {return map();} }
         internal override bool Owns(Aircraft p,WeaponStation w){return owns(p,w);}
-        internal override bool Cycle(){return cycle();}
-        internal override void ToggleMulti(){toggle();}
-        internal override void Tick(bool force=false){tick(force);}
         internal override string Status(List<Unit> ready){return status(ready);}
         internal override bool ShowSelected(WeaponManager w,Unit u,bool selected){return show(w,u,selected);}
         internal override bool ConfirmedLock(Unit target){return locked(target);}

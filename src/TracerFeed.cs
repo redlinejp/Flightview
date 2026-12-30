@@ -1,7 +1,6 @@
 // Flightview's Auto / inset subset of this project's TracerCam 0.4.0.
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using BepInEx;
 using BepInEx.Bootstrap;
 using HarmonyLib;
@@ -26,36 +25,69 @@ namespace Flightview
         float started;
         bool shown, failed, suspended;
         BaseUnityPlugin standalone;
-        FieldInfo externalMode,externalPod,externalShot;
 
-        internal TracerFeed(FlightviewPlugin owner){plugin=owner;}
+        Func<bool> externalAuto,externalInset;
+        internal TracerFeed(FlightviewPlugin owner){plugin=owner;pod.Present=PresentPod;}
+        internal void ObserveSelections(Harmony hooks)
+        {
+            // Stay subscribed while the standalone camera owns the picture.
+            // The predicate also handles a mid-flight disable or recovery.
+            PilotSelections.Install(hooks,()=>!failed && !suspended && plugin && plugin.isActiveAndEnabled &&
+                plugin.Data.Layout.TraceEnabled && !OtherCamera() && (Ready || DynamicMap.mapMaximized),
+                pod.Selected,plugin.Notice);
+        }
         internal void FindStandalone()
         {
+            standalone=null;
+            externalAuto=externalInset=null;
             PluginInfo info;
-            if(Chainloader.PluginInfos.TryGetValue("redlinejp.tracercam",out info) && info.Instance){
-                standalone=info.Instance;
-                externalMode=AccessTools.Field(standalone.GetType(),"mode");
-                externalPod=AccessTools.Field(standalone.GetType(),"lastPod");
-                externalShot=AccessTools.Field(standalone.GetType(),"lastFeed");
+            if(!Chainloader.PluginInfos.TryGetValue("redlinejp.tracercam",out info) || !info.Instance)return;
+            standalone=info.Instance;
+            externalAuto=ReadCameraFlag("ManagesPodInset");
+            externalInset=ReadCameraFlag("HasInsetFrameV1");
+        }
+
+        Func<bool> ReadCameraFlag(string name)
+        {
+            try{
+                var property=standalone.GetType().GetProperty(name);
+                var getter=property==null?null:property.GetGetMethod();
+                if(getter==null || getter.IsStatic || getter.ReturnType!=typeof(bool) || getter.GetParameters().Length!=0)
+                    return null;
+                return (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>),standalone,getter);
+            }catch(Exception error){
+                plugin.Notice("TracerCam "+name+" unavailable. "+error.Message);
+                return null;
             }
         }
-        // The standalone camera stamps these fields only for live inset frames.
-        // Do not reserve space when it is off, between shots or in full screen.
+        // A failed optional callback must not abort the rest of a HUD frame.
+        bool CameraFlag(ref Func<bool> read)
+        {
+            if(read==null)return false;
+            try{return read();}
+            catch(Exception error){
+                read=null;
+                plugin.Notice("Disconnected TracerCam status callback. "+error.Message);
+                return false;
+            }
+        }
+
         internal bool ExternalFrame
         {
-            get{
-                if(!standalone || !standalone.isActiveAndEnabled)return false;
-                int frame=Time.frameCount;
-                return (externalPod!=null && externalPod.FieldType==typeof(int) && (int)externalPod.GetValue(standalone)==frame)
-                    || (externalShot!=null && externalShot.FieldType==typeof(int) && (int)externalShot.GetValue(standalone)==frame);
-            }
+            get{return OtherCamera() && CameraFlag(ref externalInset);}
         }
         bool OtherCamera()
         {
-            // The standalone plugin can still take its own full-screen shots.
-            // A newer standalone with an unknown state gets priority too.
-            return standalone && standalone.isActiveAndEnabled &&
-                (externalMode==null || Convert.ToInt32(externalMode.GetValue(standalone))!=0);
+            // Stop on the standalone camera must not reactivate the fallback.
+            return standalone && standalone.isActiveAndEnabled;
+        }
+        internal bool ReplacesFloatingScreen
+        {
+            get{
+                var cam=CameraStateManager.i;
+                if(!cam || PodWindow.InCockpit(cam))return false;
+                return OtherCamera() ? (ExternalFrame || CameraFlag(ref externalAuto)) : Ready;
+            }
         }
         bool Ready
         {
@@ -66,7 +98,7 @@ namespace Flightview
         internal void Focus(bool focused)
         {
             suspended=!focused;
-            if(suspended)Stop();
+            if(suspended){pod.Close();Stop();}
         }
         internal void Retire()
         {
@@ -75,6 +107,8 @@ namespace Flightview
         }
         internal void Stop()
         {
+            pod.Close(DynamicMap.mapMaximized && !suspended && plugin && plugin.isActiveAndEnabled &&
+                plugin.Data.Layout.TraceEnabled && GameManager.gameState==GameState.SinglePlayer);
             if(ReferenceEquals(host,null) && ReferenceEquals(feed,null) && ReferenceEquals(picture,null) &&
                 ReferenceEquals(podPicture,null) && phase==Phase.Idle && source==null && !subscribed)return;
             Finish();ResetPreview();DestroyInset();
@@ -134,11 +168,14 @@ namespace Flightview
                     if(host || feed || podPicture || phase!=Phase.Idle)Stop();
                     return;
                 }
-                if(host!=local){Stop();host=local;}
+                if(host!=local){if(host)Stop();host=local;}
                 if(source!=cam.currentState){Finish();ResetPreview();source=cam.currentState;}
                 if(phase!=Phase.Idle)Shoot(cam);
-                if(lastFeed!=Time.frameCount)ShowPod(cam);
-                else if(returnAt==0)returnAt=Time.unscaledTime+PreviewSeconds;
+                if(lastFeed==Time.frameCount){
+                    pod.Close();
+                    if(returnAt==0)returnAt=Time.unscaledTime+PreviewSeconds;
+                }else if(phase==Phase.Idle)ShowPod(cam);
+                else {pod.Close();HideInset();}
             }catch(Exception e){Fail(e);}
         }
 

@@ -29,7 +29,7 @@ namespace Flightview
         private void SampleIcons(FlightHudOverlay live)
         {
             exampleSymbols=new UnityEngine.Sprite[4];
-            foreach(var c in live.contacts)
+            if(live!=null)foreach(var c in live.contacts)
             {
                 if(!c.Unit || !c.MapIcon)continue;
                 int kind=c.Unit is Aircraft ? 0 : c.Unit is Ship ? 3 : c.MissileSymbol ? 2 : 1;
@@ -37,10 +37,70 @@ namespace Flightview
                 bool orient;
                 exampleSymbols[kind]=ContactSprite(c,true,out orient);
             }
+            // Options can be opened at the main menu with no active contact
+            // list. Sample already loaded native definitions once per editor.
+            // Never load a prefab or instantiate a unit just to get an icon.
+            if(exampleSymbols[0] && exampleSymbols[1] && exampleSymbols[2] && exampleSymbols[3])return;
+            foreach(var def in Resources.FindObjectsOfTypeAll<UnitDefinition>()){
+                if(!def || !def.mapIcon)continue;
+                int slot;
+                switch(def.jsonKey){
+                    case "Multirole1":slot=0;break;
+                    case "AFV8_APC":slot=1;break;
+                    case "AAM1":slot=2;break;
+                    case "Frigate1":slot=3;break;
+                    default:continue;
+                }
+                if(!exampleSymbols[slot] && NativeInk.CanShow(def.mapIcon))exampleSymbols[slot]=def.mapIcon;
+            }
+        }
+        internal ScopePlan PreviewPlan;
+        internal bool HasSampleSymbols
+        {
+            get{return exampleSymbols!=null && exampleSymbols[0] && exampleSymbols[1];}
+        }
+        internal void DrawRange(Rect screen,bool regional,float extent,float distance,float clock)
+        {
+            if(screen.width<=0 || screen.height<=0 || extent<=0)return;
+            var matrix=GUI.matrix;var tint=GUI.color;int depth=GUI.depth;
+            var box=data.Widgets["scope"].Rect;
+            var own=regional?box.center:data.Widgets["rangeRingLarge"].Rect.center;
+            float scale=screen.width/box.width;
+            try{
+                GUI.depth=-55;
+                GUI.matrix=Matrix4x4.TRS(screen.position,Quaternion.identity,new Vector3(scale,scale,1))*
+                    Matrix4x4.Translate(new Vector3(-box.x,-box.y,0));
+                Sprite("solid",box,HudTheme.MapBacking);
+                if(regional)Sprite("gridLines",box,Tint(Green,.5f));
+                else{
+                    GUI.BeginGroup(box);
+                    try{
+                        foreach(var key in RadarLayers){
+                            var w=data.Widgets[key];var local=w.Rect;local.position-=box.position;
+                            Sprite(w.Sprite,local,Tint(Green,w.Alpha));
+                        }
+                    }finally{GUI.EndGroup();}
+                    DrawRadarSweep(own,box,32*Mathf.Sin(clock*1.7f));
+                }
+                // Keep all sample markers inside the same display, including
+                // the first frames after a jump from near to far.
+                var center=box.width*.5f;
+                float x=Mathf.Min(center-17,center*distance/extent);
+                var selected=own+new Vector2(x,-x*.38f);
+                if(regional)selected=own+new Vector2(x,0);
+                ExampleIcon(0,"mapAir",selected,20,38,MapColor(false,true,false,PreviewPlan.AlternateEnemyColors));
+                StrokeRect(new Rect(selected.x-14,selected.y-14,28,28),1.5f,new Color(.5f,.91f,1f,1));
+                float near=(regional?PreviewPlan.Region.Near:PreviewPlan.Radar.Near)/extent;
+                float d=Mathf.Clamp(near*center,49,center-15);
+                ExampleIcon(1,"mapSurface",own+new Vector2(-d*.63f,-d*.68f),16,0,MapColor(false,true,false,PreviewPlan.AlternateEnemyColors,true));
+                ExampleIcon(0,"mapAir",own+new Vector2(-d*.8f,d*.47f),18,-42,MapColor(true,false));
+                DrawMapGlyph("mapOwnship",own,21,regional?28:0,Green);
+                DrawScopeFrame(box);
+            }finally{GUI.color=tint;GUI.matrix=matrix;GUI.depth=depth;}
         }
         private void ExampleIcon(int index,string shape,Vector2 point,float size,float angle,Color ink)
         {
-            if(DisplayPlan.NativeIcons && exampleSymbols!=null &&
+            if((PreviewPlan??DisplayPlan).NativeIcons && exampleSymbols!=null &&
                 DrawNativeSymbol(exampleSymbols[index],point,size,angle,ink))return;
             DrawMapGlyph(shape,point,size,angle,ink);
         }
@@ -57,7 +117,8 @@ namespace Flightview
             clock="01:23:40";score="001250";
             chaseFuel="FUEL 72%";fuelFraction=.72f;
             gSample=new GSample(1f,5.9f);terrainReading="AGL 1422ft";verticalSpeedReading="V/S -3740fpm";
-            if(live!=null){examplePanel=live.StoreDisplay;SampleIcons(live);}
+            if(live!=null)examplePanel=live.StoreDisplay;
+            SampleIcons(live);
             if(live!=null && live.rows.Count>0 && live.rows.Count==live.counts.Count){
                 rows.AddRange(live.rows);counts.AddRange(live.counts);
                 selectedRow=live.selectedRow;countermeasureRow=live.countermeasureRow;
@@ -76,7 +137,7 @@ namespace Flightview
         {
             var rect=data.Widgets[Layout.Wide?"wideMap":"scope"].Rect;
             Group(Layout.Wide?Region.Map:Region.Radar);
-            ScopeHeader(rect,true,true,rect.width*.5f/(Layout.Wide?DisplayPlan.Region.Middle:DisplayPlan.Radar.Middle));
+            ScopeHeader(rect,true,true,rect.width*.5f/(Layout.Wide?(PreviewPlan??DisplayPlan).Region.Middle:(PreviewPlan??DisplayPlan).Radar.Middle));
             Sprite("solid",rect,HudTheme.MapBacking);
             var own=Layout.Wide?rect.center:data.Widgets["rangeRingLarge"].Rect.center;
             if(Layout.Wide)Sprite("gridLines",rect,Tint(Green,.56f));
@@ -93,8 +154,8 @@ namespace Flightview
             }
             float size=MapSymbolScale(false);
             ExampleIcon(0,"mapAir",own+new Vector2(46,-126),16*size,40,MapColor(true,false));
-            ExampleIcon(1,"mapSurface",own+new Vector2(-46,-98),13*size,0,MapColor(false,true));
-            ExampleIcon(2,"mapMissile",own+new Vector2(-61,-50),13*size,125,MapColor(false,true));
+            ExampleIcon(1,"mapSurface",own+new Vector2(-46,-98),13*size,0,MapColor(false,true,false,(PreviewPlan??DisplayPlan).AlternateEnemyColors));
+            ExampleIcon(2,"mapMissile",own+new Vector2(-61,-50),13*size,125,MapColor(false,true,false,(PreviewPlan??DisplayPlan).AlternateEnemyColors));
             ExampleIcon(3,"mapShip",own+new Vector2(82,25),17*size,27,MapColor(true,false));
             DrawMapGlyph("mapOwnship",own,20*size,0,Green);
             DrawScopeFrame(rect);
@@ -171,7 +232,7 @@ namespace Flightview
                 TraceExample();
                 ExampleRadar();
                 ExampleAircraft();
-                DisplayFixed(null,attitude,72,braking?0f:1f,session.PreviewClock,examples,"SHOOT ×2");
+                DisplayFixed(null,attitude,72,braking?0f:1f,session.PreviewClock,examples);
                 Group(Region.Free);
                 Rect r=Layout.Box(session.Selected);
                 Color focus=new Color(.45f,.87f,1f,1);
