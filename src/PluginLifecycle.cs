@@ -6,7 +6,7 @@ namespace Flightview
     public sealed partial class FlightviewPlugin
     {
         // Configuration lives for the plugin's lifetime. HUD objects, native
-        // hooks and pilot listeners are owned by one enabled interval only.
+        // hooks and companion links are owned by one enabled interval only.
         private bool configured, started, disposed;
 
         private void Awake()
@@ -30,7 +30,7 @@ namespace Flightview
                 harmony.PatchAll(typeof(FlightviewPlugin).Assembly);
                 MenuGuard.Install(harmony);
                 if(started)ConnectCamera();
-                Logger.LogInfo("Flightview 0.5.6 ready. Native HUD integration enabled.");
+                Logger.LogInfo("Flightview 0.5.7 ready. Native HUD integration enabled.");
             }catch(Exception error){
                 FailStartup(error);
             }
@@ -75,9 +75,8 @@ namespace Flightview
             harmony=null;
             Release(patches.UnpatchSelf);
             Release(StopAllCoroutines);
-            Release(PilotSelections.Remove);
             Release(()=>SampleControls(false));
-            Release(()=>Trace.Focus(false));
+            Release(Trace.Disconnect);
             Release(Handoff.Cancel);
             Release(Restore);
             Release(Targeting.Reset);

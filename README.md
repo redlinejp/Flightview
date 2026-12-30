@@ -1,4 +1,4 @@
-# Flightview 0.5.6
+# Flightview 0.5.7
 
 **[Download Flightview ZIP](https://github.com/redlinejp/Flightview/releases/latest/download/Flightview.zip)** · [All releases](https://github.com/redlinejp/Flightview/releases) · [Build from source](BUILD.md)
 
@@ -34,9 +34,9 @@ Drag an instrument onto the grid, nudge it a pixel at a time or resize it around
 2. For a first mod, install the Windows x64 Mono edition of [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) alongside `NuclearOption.exe`. Keep an existing working BepInEx 5 installation.
 3. Move any earlier version of this HUD and camera mod out of `BepInEx/plugins`. Keep the backup outside the game. Two copies can both receive camera and targeting inputs.
 4. Copy **Flightview** into `BepInEx/plugins`. Check for `Flightview/Flightview.dll` inside that folder. This gives you the HUD, cameras, radar and maps with Nuclear Option's targeting.
-5. Move the old **FlightviewTargeting** companion out of the game, including any disabled copy. Keep the old configuration. For optional missile multi-lock, install **AceTargeting 0.5.5** beside **Flightview**. It can also run on its own.
+5. Move the old **FlightviewTargeting** companion out of the game, including any disabled copy. Keep the old configuration. For optional missile multi-lock, install **AceTargeting 0.5.6** beside **Flightview**. It can also run on its own.
 6. In Nuclear Option Mod Manager, enable each mod you want and refresh saved packs. Avoid reapplying a pack with the previous targeting companion.
-7. Check `BepInEx/LogOutput.log` for `Flightview 0.5.6 ready` and, when installed, `AceTargeting 0.5.5 ready`. Flightview keeps `local.flightview.cfg`. AceTargeting imports prior targeting choices once and then uses `local.acetargeting.cfg`.
+7. Check `BepInEx/LogOutput.log` for `Flightview 0.5.7 ready` and, when installed, `AceTargeting 0.5.6 ready`. Flightview keeps `local.flightview.cfg`. AceTargeting imports prior targeting choices once and then uses `local.acetargeting.cfg`.
 
 Flightview listens to the actions you assign in Nuclear Option. Keep those bindings, including your joystick setup. If the game update reset them, reassign them in the game's own Controls menu. Flightview does not restore or recalibrate controllers. Use **Options → Flightview → Controls** for Flightview's extra shortcuts.
 
@@ -105,7 +105,7 @@ Open **Options → Flightview** beside the game's HUD tab. Click a group in the 
 ### TracerCam in single-player
 
 - **With TracerCam 0.6.5**, open **Options → Flightview → TracerCam**. On a fresh setup, **Auto** follows your shot from release to impact. **Timeline** lets you preview and turn the targeting camera, launch, flight and impact scenes on or off. In **Camera**, select **Position on HUD**, move or resize the frame, then choose **Save all changes**. The inset stays 3:2. Choose **Use corner position** to restore the corner controls. **Right Ctrl + F9** stops the camera. **Right Ctrl + F6** from Off arms Auto. Only one camera draws the inset. In Auto it closes between events. **Timing → Target preview** sets the brief view after a manual target pick. **Camera → Landing camera** controls approach video. Both duplicates are off in the modeled cockpit by default.
-- **With Flightview alone**, open **HUD → Readouts** and put the camera inset on the grid. Position it like any other group and choose **Save all changes**. The built-in view follows your own tracers and missiles. In chase and HUD-only it briefly shows a live pod after a manual selection, or the native landing feed on eligible VTOLs and helicopters during approach. It closes between events. It is off by default. The separate plugin is optional and is not included in this ZIP.
+- **With Flightview alone**, the chase camera and HUD work as usual. Install TracerCam for picture-in-picture video and the **Video placement** control. Flightview remembers the window position if you disable TracerCam.
 
 ## Flying
 
@@ -124,7 +124,7 @@ The upper-left list shows selected targets in order. The optional lock colors an
 | Action | Nuclear Option | AceTargeting | Flightview |
 | --- | --- | --- | --- |
 | Single lock, guns, turrets, bombs and other weapons | Selects targets and fires | Leaves these weapons to the game | Shows selections and weapon status |
-| AGR-18 and AGR-24 | Tap Select for one target or hold to paint several. The game controls the rings and launch order. | Leaves AGRs to the game | Shows the game’s aim and firing cues |
+| AGR-18 and AGR-24 | Tap Select for one target or hold to paint several. The game controls the rings and launch order. | Leaves AGRs to the game | Keeps the game’s aiming rings at their stock screen size in the closer chase view |
 | AAM-29, AGM-48 and ATP-1 in multi-lock | Handles detection, the launch, guidance and ammunition | Selects a primary, fills spare slots and sends ready targets to the game on Fire | Shows individual locks and the ready count |
 | Tactical map | Selects and clears contacts | Respects manual map selections | Draws its own radar and maps |
 

@@ -70,6 +70,7 @@ namespace Flightview
                 host.Contribute("Controls","TracerCam",cameraControls.Bindings);
             return feedback;
         }
+        internal bool HasTracerCam {get{return Active(cameraControls) || (Trace!=null && Trace.Available);}}
         internal bool LegacyCamera {get{return Active(cameraControls) && cameraControls.Settings==null;}}
         internal bool LegacyTargeting {get{return TargetOptions!=null && (!Active(targetControls) || targetControls.Settings==null);}}
     }

@@ -30,13 +30,6 @@ namespace Flightview
     {
         static void Prefix() { FlightviewPlugin.Instance.Handoff.Restore(); }
 
-        [HarmonyPriority(Priority.Last)]
-        static void Postfix(CameraStateManager __instance)
-        {
-            var plugin=FlightviewPlugin.Instance;
-            if(plugin && plugin.Trace!=null)plugin.Trace.Compose(__instance);
-        }
-
         // By the time the game calls ToggleMenu it has already latched
         // isHoldingSwitchKey. Replacing the earlier timed button check would
         // turn the eventual key-up into a second camera change.

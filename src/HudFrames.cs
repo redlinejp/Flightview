@@ -47,7 +47,7 @@ namespace Flightview
             NativeHud.ReleaseUnusedGroups();
             if (OwnsHud && !HudSuppressed)
             {
-                hud.InsetVisible=Trace.Paint() || (data.Layout.TraceEnabled && Trace.ExternalFrame);
+                hud.InsetVisible=data.Layout.TraceEnabled && Trace.ExternalFrame;
                 if(data.Layout.Targets==TargetPlacement.Follow)
                     nativeLayers.MessageBounds(hud.FeedPixels,killFeed.Value);
                 hud.Draw(aircraft, owner.mainCamera, showTopLeft.Value);
@@ -58,7 +58,6 @@ namespace Flightview
         private void LateUpdate()
         {
             if(!OwnsHud)EnemyColors.Restore();
-            Trace.Retire();
             // A paused camera need not receive UpdateState. Retire its two
             // canvases without dropping the last loadout or pilot selections.
             if(FlightviewOptions.Active && hud!=null && hud.Visible){

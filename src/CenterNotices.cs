@@ -32,7 +32,7 @@ namespace Flightview
             storeBand=data.Widgets["weapons"].Rect;
             readouts.Add(Layout.Box(Layout.Wide?Region.Map:Region.Radar));
             readouts.Add(Layout.Box(Region.Aircraft));
-            if(Layout.TraceEnabled && (Example || InsetVisible))readouts.Add(Layout.Box(Region.TracerCam));
+            if(Layout.Available(Region.TracerCam) && (Example || InsetVisible))readouts.Add(Layout.Box(Region.TracerCam));
             readouts.Add(Layout.Box(Region.Compass));
             readouts.Add(LayoutBox(Region.Speed,data.Widgets["speedFrame"].Rect));
             readouts.Add(LayoutBox(Region.Altitude,data.Widgets["altitudeFrame"].Rect));

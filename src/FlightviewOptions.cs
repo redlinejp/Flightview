@@ -130,6 +130,7 @@ namespace Flightview
         {
             var mod=FlightviewPlugin.Instance;
             Session=new LayoutSession(mod.Data.Layout,mod.PreviewClock);
+            Session.Draft.CameraAvailable=mod.HasTracerCam;
             example=new FlightHudOverlay(mod.Data,Session.Draft,mod.Instruments);
             canvas=GetComponentInParent<Canvas>();
             attitude=new GameObject("Instrument sample attitude").transform;
@@ -256,6 +257,7 @@ namespace Flightview
                     ()=>{Session.ToggleReading(item);Refresh();});
             }
             readingInfo=part.Text("",0,301,426,39,22,MenuKit.Muted);
+            if(!Session.Draft.CameraAvailable)return;
             video=part.Button("Video placement","",0,343,426,53,()=>{Session.ToggleTrace();Refresh();});
             insetInfo=part.Text("",0,401,426,38,22,MenuKit.Muted);
         }
@@ -297,9 +299,11 @@ namespace Flightview
             for(int i=0;i<6;i++)MenuKit.Choose(visibility[i],draft.Shows(readingsToShow[i]));
             MenuKit.Caption(visibility[6]).text=draft.Shows(Reading.All)?"Hide all six":"Show all six";
             readingInfo.text=draft.Chase?"Only shown in the cockpit HUD.":"Peak G appears beside G.";
-            MenuKit.Choose(video,false);
-            MenuKit.Caption(video).text=draft.TraceEnabled?"Use corner position":"Place on HUD grid";
-            insetInfo.text=draft.TraceEnabled?"TracerCam is on the grid.":"TracerCam uses the corner.";
+            if(video){
+                MenuKit.Choose(video,false);
+                MenuKit.Caption(video).text=draft.TraceEnabled?"Use corner position":"Place on HUD grid";
+                insetInfo.text=draft.TraceEnabled?"TracerCam is on the grid.":"TracerCam uses the corner.";
+            }
             selected.text=HudLayout.Info(id).Label;
             position.text=canMove ? "X  "+Number(box.center.x)+"     Y  "+Number(box.center.y):"Tracks the target";
             sizingNote.text=id==Region.Targets?(draft.Targets==TargetPlacement.Follow?

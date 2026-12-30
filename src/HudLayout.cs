@@ -50,6 +50,8 @@ namespace Flightview
             if(mode!=Targets){Targets=mode;Revision++;}
         }
         internal bool TraceEnabled {get;private set;}
+        // A temporary editor capability. Keep the saved frame if TracerCam is removed.
+        internal bool CameraAvailable=true;
         internal void EnableTrace(bool enabled){
             if(TraceEnabled!=enabled){TraceEnabled=enabled;Revision++;}
         }
@@ -129,7 +131,7 @@ namespace Flightview
             if(slot==Region.Motion && !Shows(Reading.G|Reading.Peak))return false;
             if(slot==Region.Height && !Shows(Reading.AGL|Reading.Vertical))return false;
             if(slot==Region.Targets)return Targets!=TargetPlacement.Hidden;
-            if(slot==Region.TracerCam)return TraceEnabled;
+            if(slot==Region.TracerCam)return CameraAvailable && TraceEnabled;
             if(slot==Region.Radar)return !Wide;
             if(slot==Region.Map)return Wide;
             if(slot==Region.Motion || slot==Region.Height || slot==Region.Pitch)return !Chase;

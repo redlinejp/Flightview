@@ -193,6 +193,8 @@ namespace Flightview
             world.UpdateForwardCue(ShowForwardCue, Quaternion.Inverse(camera.transform.rotation) * plane.transform.rotation);
             SampleFireControl(plane);
             EnemyColors.PaintCanvas(this);
+            var mod = FlightviewPlugin.Instance;
+            if (mod) mod.FitChaseRings(plane, camera);
         }
 
         private static Color Tint(Color color, float alpha) { color.a *= alpha; return color; }

@@ -13,7 +13,7 @@ namespace Flightview
         internal float ExampleFit {get; private set;}
         private void TraceExample()
         {
-            if(!Layout.TraceEnabled)return;
+            if(!Layout.Available(Region.TracerCam))return;
             Group(Region.TracerCam);
             Rect frame=Layout.DefaultBox(Region.TracerCam);
             Sprite("solid",frame,new Color(.035f,.10f,.13f,1f));

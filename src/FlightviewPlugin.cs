@@ -10,12 +10,12 @@ namespace Flightview
 {
     public enum KillFeedLocation { UpperRight, Native, Hidden }
 
-    [BepInPlugin(Id, "Flightview", "0.5.6")]
+    [BepInPlugin(Id, "Flightview", "0.5.7")]
     public sealed partial class FlightviewPlugin : BaseUnityPlugin
     {
         public const string Id = "local.flightview";
         internal static FlightviewPlugin Instance;
-        internal TracerFeed Trace {get; private set;}
+        internal TracerCamLink Trace {get; private set;}
         private Harmony harmony;
         private ConfigEntry<bool> cameraEnabled, hudEnabled;
         private ConfigEntry<bool> novice, firstPerson, clearCockpit;
@@ -57,7 +57,7 @@ namespace Flightview
 
         private void Configure()
         {
-            Trace = new TracerFeed(this);
+            Trace = new TracerCamLink(this);
             cameraEnabled = Config.Bind("View", "Camera", true, "Apply Flightview framing to the rear chase position.");
             hudEnabled = Config.Bind("View", "HUD", true, "Draw the Flightview instruments in rear chase.");
             firstPerson = Config.Bind("View", "First person HUD", true, "Draw Flightview instruments in the local aircraft cockpit.");
@@ -83,9 +83,7 @@ namespace Flightview
 
         private void ConnectCamera()
         {
-            Trace.FindStandalone();
-            Trace.ObserveSelections(harmony);
-            Trace.Focus(focused);
+            Trace.Connect();
             otherCamera=false;
             PluginInfo arcade;
             if (Chainloader.PluginInfos.TryGetValue("ArcadeCam", out arcade) && arcade.Instance)
@@ -98,6 +96,7 @@ namespace Flightview
 
         private void Update()
         {
+            chaseRings.Restore();
             if (hud == null) return;
             bool active=focused && !FlightviewOptions.Active && !BootHandler.IsBooting &&
                 GameManager.flightControlsEnabled && !DynamicMap.mapMaximized && Time.timeScale>0 &&
@@ -248,6 +247,7 @@ namespace Flightview
 
         internal void Restore()
         {
+            chaseRings.Restore();
             if (applied && owner && owner.mainCamera)
             {
                 owner.transform.localPosition = nativePosition;
@@ -259,7 +259,6 @@ namespace Flightview
 
         internal void ExitView()
         {
-            Trace.Stop();
             Handoff.Restore();
             Handoff.Release();
             runway.Clear();
@@ -366,7 +365,6 @@ namespace Flightview
             focused=active;
             if(harmony==null)return;
             if(!active)SampleControls(false);
-            Trace.Focus(active);
         }
     }
 }

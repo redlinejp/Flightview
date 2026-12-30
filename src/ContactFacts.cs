@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Flightview
 {
-    // Sensor and unit facts shared by the display and the optional selector.
+    // Display facts for the HUD, radar and warning indicators.
     internal partial class TargetingProvider
     {
         internal static Unit Selected(Aircraft plane)
@@ -95,12 +95,6 @@ namespace Flightview
     internal static class MapContacts
     {
         private static readonly FieldInfo Tracking = AccessTools.Field(typeof(UnitMapIcon), "trackingInfo");
-
-        internal static bool OnScreen(Camera camera, Vector3 position)
-        {
-            var screen = camera.WorldToScreenPoint(position);
-            return screen.z > 0 && camera.pixelRect.Contains(new Vector2(screen.x, screen.y));
-        }
 
         internal static bool Visible(UnitMapIcon icon)
         {
